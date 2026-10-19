@@ -399,6 +399,92 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
   .splash-screen { display: none !important; }
 }
 
+/* Spatial Gesture Tour & Calibration Guide (Modern Web Guidance) */
+.guide-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(10, 8, 18, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.guide-modal.show { display: flex; }
+.guide-card {
+  background: #151320;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+  max-width: 440px;
+  width: 100%;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.guide-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 8px;
+}
+.guide-title {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  font-weight: 700;
+  color: var(--acc);
+}
+.guide-close {
+  background: none;
+  border: none;
+  color: var(--dim);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.guide-close:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.guide-step {
+  display: flex;
+  gap: 12px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 5px;
+}
+.guide-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--acc);
+  min-width: 20px;
+}
+.guide-body-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.guide-step-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: 0.8px;
+}
+.guide-step-desc {
+  font-size: 8.5px;
+  color: var(--dim);
+  line-height: 1.4;
+}
+
 @media (max-width:850px) and (min-width:601px) {
   .h-logo { padding:0 14px; font-size:25px; letter-spacing:3px; }
   .h-stats { flex:1; justify-content:flex-end; }
@@ -475,6 +561,39 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       <div class="shortcut-row"><span>Switch to Plucked Strings</span><span class="shortcut-key">G / V</span></div>
       <div class="shortcut-row"><span>Fullscreen</span><span class="shortcut-key">F</span></div>
       <div class="shortcut-row"><span>Toggle Shortcuts Dialog</span><span class="shortcut-key">?</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Spatial Gesture Tour & Calibration Guide (Modern Web Guidance) -->
+<div class="guide-modal" id="m-guide" role="dialog" aria-modal="true" aria-labelledby="guide-title-label">
+  <div class="guide-card">
+    <div class="guide-hdr">
+      <span class="guide-title" id="guide-title-label">SPATIAL GESTURE &amp; CALIBRATION GUIDE</span>
+      <button type="button" class="guide-close" onclick="toggleGuideModal(false)" aria-label="Close guide">&#x2715;</button>
+    </div>
+    <div class="guide-steps">
+      <div class="guide-step">
+        <span class="guide-num">01</span>
+        <div class="guide-body-text">
+          <span class="guide-step-title">DOWNWARD AIR-STRIKE</span>
+          <span class="guide-step-desc">Fingertip accelerates downward breaking the trigger threshold to strike drums, piano keys, or folk percussion with dynamic velocity.</span>
+        </div>
+      </div>
+      <div class="guide-step">
+        <span class="guide-num">02</span>
+        <div class="guide-body-text">
+          <span class="guide-step-title">SUSTAINED HOVER</span>
+          <span class="guide-step-desc">Holding fingertips within the active target bounding box holds organ chords and dampens vibrating acoustic bars.</span>
+        </div>
+      </div>
+      <div class="guide-step">
+        <span class="guide-num">03</span>
+        <div class="guide-body-text">
+          <span class="guide-step-title">LIFT RE-ARM</span>
+          <span class="guide-step-desc">Raise fingertip above the reset line to re-arm the trigger gate, preventing ghost double-hits and anti-glissando clashing.</span>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -576,6 +695,9 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       </div>
       <div class="h-cell" id="header-shortcuts-cell" onclick="toggleShortcutsHint()" style="cursor:pointer;" title="Keyboard Shortcuts [?]" aria-controls="shortcuts-modal" aria-expanded="false">
         <span style="color:var(--dim);">[?]</span> <span class="h-val acc">KEYS</span>
+      </div>
+      <div class="h-cell" id="header-guide-cell" onclick="toggleGuideModal()" style="cursor:pointer;" title="Gesture Guide &amp; Calibration [G]" aria-controls="m-guide" aria-expanded="false">
+        <span style="color:var(--dim);">[?]</span> <span class="h-val acc">GUIDE</span>
       </div>
     </div>
   </div>
@@ -2862,6 +2984,10 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     document.getElementById('app').requestFullscreen();
   }
+  else if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT') {
+    e.preventDefault();
+    toggleGuideModal();
+  }
   else if (e.code === 'Slash' || (e.key === '?' && !e.ctrlKey && !e.metaKey)) {
     e.preventDefault();
     toggleShortcutsHint();
@@ -2871,8 +2997,22 @@ document.addEventListener('keydown', (e) => {
     if (sModal && sModal.classList.contains('show')) {
       toggleShortcutsHint(false);
     }
+    const gModal = document.getElementById('m-guide');
+    if (gModal && gModal.classList.contains('show')) {
+      toggleGuideModal(false);
+    }
   }
 });
+
+let showGuide = false;
+function toggleGuideModal(force) {
+  const modal = document.getElementById('m-guide');
+  if (!modal) return;
+  showGuide = typeof force === 'boolean' ? force : !showGuide;
+  modal.classList.toggle('show', showGuide);
+  const btn = document.getElementById('header-guide-cell');
+  if (btn) btn.setAttribute('aria-expanded', String(showGuide));
+}
 
 function toggleShortcutsHint(force) {
   const modal = document.getElementById('shortcuts-modal');
@@ -2883,11 +3023,15 @@ function toggleShortcutsHint(force) {
   if (btn) btn.setAttribute('aria-expanded', String(showShortcuts));
 }
 
-// Light-dismiss: clicking outside shortcuts card dismisses it (Modern Web Guidance)
+// Light-dismiss: clicking outside modal card dismisses it (Modern Web Guidance)
 document.addEventListener('click', (e) => {
   const modal = document.getElementById('shortcuts-modal');
   if (modal && modal.classList.contains('show') && e.target === modal) {
     toggleShortcutsHint(false);
+  }
+  const gModal = document.getElementById('m-guide');
+  if (gModal && gModal.classList.contains('show') && e.target === gModal) {
+    toggleGuideModal(false);
   }
 });
 
