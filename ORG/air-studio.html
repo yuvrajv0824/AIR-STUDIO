@@ -485,6 +485,34 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
   line-height: 1.4;
 }
 
+/* Day / Night Studio Titanium Anti-Glare Theme (Modern Web Guidance) */
+:root[data-theme="day"],
+[data-theme="day"] {
+  --bg: #DCD7E5;
+  --surface: #E8E4F0;
+  --panel: #DDD8E7;
+  --border: #BBB3CB;
+  --fg: #14111E;
+  --dim: #413B52;
+  --acc: #6D28D9;
+}
+[data-theme="day"] body { background: var(--bg); color: var(--fg); }
+[data-theme="day"] #header { background: #E8E4F0; border-bottom-color: var(--border); }
+[data-theme="day"] #left { background: #DDD8E7; border-right-color: var(--border); }
+[data-theme="day"] #right { background: #DDD8E7; border-left-color: var(--border); }
+[data-theme="day"] .h-cell { border-right-color: var(--border); }
+[data-theme="day"] .h-cell .h-val { color: #14111E; }
+[data-theme="day"] .pt { color: #14111E !important; }
+[data-theme="day"] .vol-lbl, [data-theme="day"] .sens-lbl { color: #14111E !important; }
+[data-theme="day"] .shortcuts-card,
+[data-theme="day"] .guide-card { background: #E8E4F0; border-color: var(--border); }
+[data-theme="day"] .shortcuts-title,
+[data-theme="day"] .guide-title { color: #6D28D9; }
+[data-theme="day"] .guide-step { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.08); }
+[data-theme="day"] .guide-step-title { color: #14111E; }
+[data-theme="day"] .guide-step-desc { color: #413B52; }
+[data-theme="day"] .guide-num { color: #6D28D9; }
+
 @media (max-width:850px) and (min-width:601px) {
   .h-logo { padding:0 14px; font-size:25px; letter-spacing:3px; }
   .h-stats { flex:1; justify-content:flex-end; }
@@ -698,6 +726,9 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       </div>
       <div class="h-cell" id="header-guide-cell" onclick="toggleGuideModal()" style="cursor:pointer;" title="Gesture Guide &amp; Calibration [G]" aria-controls="m-guide" aria-expanded="false">
         <span style="color:var(--dim);">[?]</span> <span class="h-val acc">GUIDE</span>
+      </div>
+      <div class="h-cell" id="header-theme-btn" onclick="toggleTheme()" style="cursor:pointer;" title="Toggle Day/Night Anti-Glare Theme" aria-label="Toggle theme">
+        <span style="color:var(--dim);">THEME</span> <span class="h-val acc" id="lbl-theme">NIGHT</span>
       </div>
     </div>
   </div>
@@ -3012,6 +3043,14 @@ function toggleGuideModal(force) {
   modal.classList.toggle('show', showGuide);
   const btn = document.getElementById('header-guide-cell');
   if (btn) btn.setAttribute('aria-expanded', String(showGuide));
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'night';
+  const next = current === 'day' ? 'night' : 'day';
+  document.documentElement.setAttribute('data-theme', next);
+  const lbl = document.getElementById('lbl-theme');
+  if (lbl) lbl.textContent = next.toUpperCase();
 }
 
 function toggleShortcutsHint(force) {
