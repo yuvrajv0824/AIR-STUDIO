@@ -91,7 +91,7 @@ body { width:100%; height:100vh; overflow:hidden; background:var(--bg); color:va
 .pause-text { font-family:'Bebas Neue',sans-serif; font-size:108px; letter-spacing:10px; color:rgba(192,132,252,0.95); text-shadow:0 0 40px rgba(192,132,252,0.65); animation:pausePulse 2.4s infinite; font-weight:700; }
 @keyframes pausePulse { 0%,100%{ opacity:0.65; transform:scale(0.98); } 50%{ opacity:1; transform:scale(1.04); } }
 
-#app { display:grid; grid-template-rows:44px 1fr 3px; height:100vh; border:1px solid var(--border); }
+#app { display:grid; grid-template-rows:44px 1fr 3px; height:100vh; border:1px solid var(--border); position:relative; }
 #bottom-bar { height:3px; background:linear-gradient(90deg, var(--border) 0%, rgba(192,132,252,0.6) 50%, var(--border) 100%); flex-shrink:0; }
 #header { display:flex; align-items:stretch; border-bottom:1px solid var(--border); background:#09090c; color:var(--fg); overflow-x:auto; overflow-y:hidden; flex-shrink:0; }
 .h-logo { font-family:'Bebas Neue',sans-serif; font-size:23px; letter-spacing:3px; background:#09090c; color:#C084FC; padding:0 18px; display:flex; align-items:center; border-right:1px solid var(--border); flex-shrink:0; font-weight:700; user-select:none; text-shadow:none; box-shadow:none; }
@@ -513,6 +513,133 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
 [data-theme="day"] .guide-step-desc { color: #413B52; }
 [data-theme="day"] .guide-num { color: #6D28D9; }
 
+/* Quick Rig Switcher Slide Drawer (Modern Web Guidance) */
+.rig-drawer {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  background: var(--surface, #110E1B);
+  border-bottom: 2px solid var(--border);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+  z-index: 100;
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+  transform: translateY(0);
+  opacity: 1;
+}
+.rig-drawer.closed {
+  transform: translateY(-110%);
+  opacity: 0;
+  pointer-events: none;
+}
+.rig-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rig-drawer-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rig-drawer-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 6px var(--acc);
+}
+.rig-drawer-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--acc);
+}
+.rig-drawer-sub {
+  font-size: 9px;
+  color: var(--dim);
+}
+.rig-drawer-close {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--dim);
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12px;
+}
+.rig-drawer-close:hover {
+  border-color: var(--acc);
+  color: #FFFFFF;
+}
+.rig-drawer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.rig-card-btn {
+  background: var(--panel);
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+  color: var(--fg, #FFF);
+}
+.rig-card-btn:hover {
+  border-color: var(--acc);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transform: translateY(-2px);
+}
+.rig-card-btn.active {
+  border-color: var(--acc);
+  background: rgba(192, 132, 252, 0.12);
+  box-shadow: 0 0 12px rgba(192, 132, 252, 0.25);
+}
+.rig-btn-icon {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--acc);
+}
+.rig-btn-name {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.rig-btn-sub {
+  font-size: 8px;
+  color: var(--dim);
+}
+[data-theme="day"] .rig-drawer {
+  background: #E8E4F0;
+  border-bottom-color: var(--border);
+}
+[data-theme="day"] .rig-card-btn {
+  background: #DDD8E7;
+  color: #14111E;
+}
+[data-theme="day"] .rig-card-btn.active {
+  background: rgba(109, 40, 217, 0.12);
+}
+[data-theme="day"] .rig-drawer-title {
+  color: #6D28D9;
+}
+
 @media (max-width:850px) and (min-width:601px) {
   .h-logo { padding:0 14px; font-size:25px; letter-spacing:3px; }
   .h-stats { flex:1; justify-content:flex-end; }
@@ -730,6 +857,43 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       <div class="h-cell" id="header-theme-btn" onclick="toggleTheme()" style="cursor:pointer;" title="Toggle Day/Night Anti-Glare Theme" aria-label="Toggle theme">
         <span style="color:var(--dim);">THEME</span> <span class="h-val acc" id="lbl-theme">NIGHT</span>
       </div>
+      <div class="h-cell" id="header-rigs-btn" onclick="toggleRigDrawer()" style="cursor:pointer;" title="Quick Rig Switcher Drawer" aria-controls="rig-slide-drawer" aria-expanded="false">
+        <span style="color:var(--dim);">RIGS</span> <span class="h-val acc" id="lbl-active-rig">DRUMS</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Rig Switcher Slide Drawer (Modern Web Guidance) -->
+  <div id="rig-slide-drawer" class="rig-drawer closed" aria-hidden="true" aria-label="Quick Rig Switcher">
+    <div class="rig-drawer-header">
+      <div class="rig-drawer-title-group">
+        <span class="rig-drawer-dot"></span>
+        <span class="rig-drawer-title">QUICK RIG SWITCHER</span>
+        <span class="rig-drawer-sub">Select instrument &middot; Auto-closes on click</span>
+      </div>
+      <button type="button" id="rig-drawer-close-btn" class="rig-drawer-close" onclick="toggleRigDrawer(false)" aria-label="Close rig switcher">&#x2715;</button>
+    </div>
+    <div class="rig-drawer-grid">
+      <button type="button" class="rig-card-btn active" data-rig="drums" onclick="selectRigDrawer('drums')">
+        <span class="rig-btn-icon">[DRUMS]</span>
+        <span class="rig-btn-name">ACOUSTIC DRUMS</span>
+        <span class="rig-btn-sub">4-Piece Kit &middot; Key: D</span>
+      </button>
+      <button type="button" class="rig-card-btn" data-rig="piano" onclick="selectRigDrawer('piano')">
+        <span class="rig-btn-icon">[PIANO]</span>
+        <span class="rig-btn-name">GRAND PIANO</span>
+        <span class="rig-btn-sub">8 Keys &middot; Key: SHIFT+P</span>
+      </button>
+      <button type="button" class="rig-card-btn" data-rig="xylophone" onclick="selectRigDrawer('xylophone')">
+        <span class="rig-btn-icon">[XYLO]</span>
+        <span class="rig-btn-name">XYLOPHONE</span>
+        <span class="rig-btn-sub">7 Bars &middot; Key: X</span>
+      </button>
+      <button type="button" class="rig-card-btn" data-rig="tamte" onclick="selectRigDrawer('tamte')">
+        <span class="rig-btn-icon">[TAMTE]</span>
+        <span class="rig-btn-name">TAMTE FOLK</span>
+        <span class="rig-btn-sub">Dual Membrane &middot; Key: T</span>
+      </button>
     </div>
   </div>
 
@@ -1489,6 +1653,11 @@ function switchInstrument(inst) {
 function updateSwitchButtons() {
   document.querySelectorAll('.inst-btn[data-inst]').forEach(b => {
     b.classList.toggle('active', b.dataset.inst === currentInst);
+  });
+  const rigLbl = document.getElementById('lbl-active-rig');
+  if (rigLbl) rigLbl.textContent = currentInst.toUpperCase();
+  document.querySelectorAll('.rig-card-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.rig === currentInst);
   });
 }
 
@@ -3032,6 +3201,10 @@ document.addEventListener('keydown', (e) => {
     if (gModal && gModal.classList.contains('show')) {
       toggleGuideModal(false);
     }
+    const rDrawer = document.getElementById('rig-slide-drawer');
+    if (rDrawer && !rDrawer.classList.contains('closed')) {
+      toggleRigDrawer(false);
+    }
   }
 });
 
@@ -3043,6 +3216,32 @@ function toggleGuideModal(force) {
   modal.classList.toggle('show', showGuide);
   const btn = document.getElementById('header-guide-cell');
   if (btn) btn.setAttribute('aria-expanded', String(showGuide));
+}
+
+let showRigDrawer = false;
+function toggleRigDrawer(force) {
+  const drawer = document.getElementById('rig-slide-drawer');
+  if (!drawer) return;
+  showRigDrawer = typeof force === 'boolean' ? force : !showRigDrawer;
+  drawer.classList.toggle('closed', !showRigDrawer);
+  drawer.setAttribute('aria-hidden', String(!showRigDrawer));
+  const btn = document.getElementById('header-rigs-btn');
+  if (btn) btn.setAttribute('aria-expanded', String(showRigDrawer));
+}
+
+function selectRigDrawer(inst) {
+  if (currentInst === inst) {
+    toggleRigDrawer(false);
+    return;
+  }
+  if (!running && !isCalibrating) {
+    currentInst = inst;
+    updateSwitchButtons();
+    toggleRigDrawer(false);
+    return;
+  }
+  switchInstrument(inst);
+  toggleRigDrawer(false);
 }
 
 function toggleTheme() {
@@ -3071,6 +3270,11 @@ document.addEventListener('click', (e) => {
   const gModal = document.getElementById('m-guide');
   if (gModal && gModal.classList.contains('show') && e.target === gModal) {
     toggleGuideModal(false);
+  }
+  const rDrawer = document.getElementById('rig-slide-drawer');
+  const rBtn = document.getElementById('header-rigs-btn');
+  if (rDrawer && !rDrawer.classList.contains('closed') && !rDrawer.contains(e.target) && (!rBtn || !rBtn.contains(e.target))) {
+    toggleRigDrawer(false);
   }
 });
 
