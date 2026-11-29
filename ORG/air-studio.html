@@ -796,6 +796,7 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       <div class="shortcut-row"><span>Switch to Tamte Folk</span><span class="shortcut-key">T</span></div>
       <div class="shortcut-row"><span>Switch to Plucked Strings</span><span class="shortcut-key">G / V</span></div>
       <div class="shortcut-row"><span>Fullscreen</span><span class="shortcut-key">F</span></div>
+      <div class="shortcut-row"><span>Toggle Extended Octaves</span><span class="shortcut-key">O</span></div>
       <div class="shortcut-row"><span>Toggle Shortcuts Dialog</span><span class="shortcut-key">?</span></div>
     </div>
   </div>
@@ -979,6 +980,9 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       </div>
       <div class="h-cell" id="header-dev-cell" onclick="toggleDevModal()" style="cursor:pointer;" title="Developer Info &amp; Diagnostics" aria-controls="dev-info-modal" aria-expanded="false">
         <span style="color:var(--dim);">[DEV]</span> <span class="h-val acc">INFO</span>
+      </div>
+      <div class="h-cell" id="header-octave-btn" onclick="toggleOctaveRange()" style="cursor:pointer;" title="Toggle Extended Multi-Octave Range [O]" aria-controls="piano-keys" aria-expanded="false">
+        <span style="color:var(--dim);">OCTAVE</span> <span class="h-val acc" id="lbl-octave">STD (C4)</span>
       </div>
     </div>
   </div>
@@ -1782,11 +1786,11 @@ function updateSwitchButtons() {
 }
 
 function getPianoSet() {
-  return PIANO;
+  return extendedKeys ? PIANO_EXTENDED : PIANO;
 }
 
 function getXylophoneSet() {
-  return XYLOPHONE;
+  return extendedKeys ? XYLOPHONE_EXTENDED : XYLOPHONE;
 }
 
 function toggleLayoutMode() {
@@ -1987,13 +1991,15 @@ function buildPianoKeys() {
     d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
     document.getElementById('piano-keys').appendChild(d);
   });
+  const blackW = (100 / whites.length) * 0.60;
   keys.filter(k => k.color === 'black').forEach(k => {
     const d = document.createElement('div');
     d.className = 'pk black';
     d.id = 'pk-' + k.id;
-    const whiteIndex = whites.findIndex(item => item.id === k.id.replace('s', ''));
+    const whiteIndex = typeof k.after === 'number' ? k.after : whites.findIndex(item => item.id === k.id.replace('s', ''));
     const leftPct = whiteIndex >= 0 ? ((whiteIndex + 1) / whites.length) * 100 : 50;
-    d.style.left = `calc(${leftPct}% - 3.75%)`;
+    d.style.width = `${blackW}%`;
+    d.style.left = `calc(${leftPct}% - ${blackW / 2}%)`;
     d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
     document.getElementById('piano-keys').appendChild(d);
   });
@@ -2173,8 +2179,9 @@ function getARPianoGeometry(W, H) {
   const topY = H * 0.50; // Covers bottom ~50% of camera stage
   const bottomY = H * 0.94;
   const keyboardH = bottomY - topY;
-  const whites = PIANO.filter(k => k.color === 'white');
-  const blacks = PIANO.filter(k => k.color === 'black');
+  const keys = getPianoSet();
+  const whites = keys.filter(k => k.color === 'white');
+  const blacks = keys.filter(k => k.color === 'black');
   const whiteKeyW = keyboardW / whites.length;
   const blackKeyH = keyboardH * 0.58;
   const blackKeyW = whiteKeyW * 0.60;
@@ -2196,7 +2203,8 @@ function getARPianoGeometry(W, H) {
   });
 
   const blackBoxes = blacks.map(k => {
-    const boundaryX = padX + (k.after + 1) * whiteKeyW;
+    const whiteIdx = typeof k.after === 'number' ? k.after : 0;
+    const boundaryX = padX + (whiteIdx + 1) * whiteKeyW;
     const x = boundaryX - blackKeyW / 2;
     return {
       ...k,
@@ -2231,7 +2239,7 @@ function drawARPianoOverlay(ctx, W, H) {
   ctx.fillStyle = '#C084FC';
   ctx.font = '700 9px "IBM Plex Mono", monospace';
   ctx.textAlign = 'left';
-  ctx.fillText('// AR KEYBED — CHROMATIC C4 TO C5 (EMA SMOOTHED · ZERO-CLASH DEADZONES)', geom.padX + 2, geom.topY - 10);
+  ctx.fillText(extendedKeys ? '// AR KEYBED — EXTENDED MULTI-OCTAVE C4 TO G5' : '// AR KEYBED — CHROMATIC C4 TO C5 (EMA SMOOTHED · ZERO-CLASH DEADZONES)', geom.padX + 2, geom.topY - 10);
 
   // 1. Draw White Keys with 4px distinct spacing groove
   geom.whiteBoxes.forEach(k => {
@@ -2456,7 +2464,8 @@ function drawARXylophoneOverlay(ctx, W, H) {
   const keyboardW = W - padX * 2;
   const topY = H * 0.45;
   const bottomY = H * 0.93;
-  const barW = keyboardW / XYLOPHONE.length;
+  const xyloSet = getXylophoneSet();
+  const barW = keyboardW / xyloSet.length;
   const now = performance.now();
 
   ctx.save();
@@ -2470,7 +2479,7 @@ function drawARXylophoneOverlay(ctx, W, H) {
   ctx.fillStyle = '#C084FC';
   ctx.font = '700 9px "IBM Plex Mono", monospace';
   ctx.textAlign = 'left';
-  ctx.fillText('// AR XYLOPHONE — DIATONIC C5 TO B5 (NODAL ISOLATION MOUNTS)', padX + 2, topY - 10);
+  ctx.fillText(extendedKeys ? '// AR MARIMBA — EXTENDED 10-BAR C5 TO E6 (NODAL ISOLATION MOUNTS)' : '// AR XYLOPHONE — DIATONIC C5 TO B5 (NODAL ISOLATION MOUNTS)', padX + 2, topY - 10);
 
   // Horizontal Rubber Cushion Mounting Rails
   ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
@@ -2478,8 +2487,8 @@ function drawARXylophoneOverlay(ctx, W, H) {
   ctx.fillRect(padX, topY + (bottomY - topY) * 0.75, keyboardW, 6);
 
   // Tone Bars
-  const colors = ['#e63946', '#f4862e', '#f6c90e', '#2ec25c', '#1fa6c9', '#3654d1', '#8e3bc4'];
-  XYLOPHONE.forEach((k, i) => {
+  const colors = ['#e63946', '#f4862e', '#f6c90e', '#2ec25c', '#1fa6c9', '#3654d1', '#8e3bc4', '#e63946', '#f4862e', '#f6c90e'];
+  xyloSet.forEach((k, i) => {
     const x = padX + i * barW;
     const barH = (bottomY - topY) * (1 - i * 0.04);
     const y = bottomY - barH;
@@ -2937,7 +2946,8 @@ function processXylophoneMultiFinger(landmarks, handLabel, W, H, now) {
   const keyboardW = W - padX * 2;
   const topY = H * 0.45;
   const bottomY = H * 0.93;
-  const barW = keyboardW / XYLOPHONE.length;
+  const xyloSet = getXylophoneSet();
+  const barW = keyboardW / xyloSet.length;
   const fStateMap = multiFingerState[handLabel];
   const velThreshold = Math.max(3.2, gestureThreshold * H * 0.13);
 
@@ -2954,8 +2964,8 @@ function processXylophoneMultiFinger(landmarks, handLabel, W, H, now) {
     let targetKey = null;
     if (tipY >= topY && tipY <= bottomY && tipX >= padX && tipX <= padX + keyboardW) {
       const idx = Math.floor((tipX - padX) / barW);
-      if (idx >= 0 && idx < XYLOPHONE.length) {
-        targetKey = XYLOPHONE[idx];
+      if (idx >= 0 && idx < xyloSet.length) {
+        targetKey = xyloSet[idx];
         hoveredKeys[targetKey.id] = 1;
       }
     }
@@ -3308,6 +3318,10 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     toggleGuideModal();
   }
+  else if (e.code === 'KeyO' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT') {
+    e.preventDefault();
+    toggleOctaveRange();
+  }
   else if (e.code === 'Slash' || (e.key === '?' && !e.ctrlKey && !e.metaKey)) {
     e.preventDefault();
     toggleShortcutsHint();
@@ -3340,6 +3354,17 @@ function toggleDevModal(force) {
   modal.classList.toggle('show', showDevInfo);
   const btn = document.getElementById('header-dev-cell');
   if (btn) btn.setAttribute('aria-expanded', String(showDevInfo));
+}
+
+function toggleOctaveRange() {
+  extendedKeys = !extendedKeys;
+  const lbl = document.getElementById('lbl-octave');
+  if (lbl) lbl.textContent = extendedKeys ? 'EXT (C4-G5)' : 'STD (C4)';
+  const btn = document.getElementById('header-octave-btn');
+  if (btn) btn.setAttribute('aria-expanded', String(extendedKeys));
+  if (currentInst === 'piano' || currentInst === 'xylophone') {
+    buildUI();
+  }
 }
 
 let showGuide = false;
