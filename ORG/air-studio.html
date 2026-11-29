@@ -485,6 +485,87 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
   line-height: 1.4;
 }
 
+/* Developer Info & Architecture Diagnostics Modal (Modern Web Guidance) */
+.dev-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(10, 8, 18, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.dev-modal.show { display: flex; }
+.dev-card {
+  background: #151320;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+  max-width: 480px;
+  width: 100%;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dev-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 8px;
+}
+.dev-title {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  font-weight: 700;
+  color: var(--acc);
+}
+.dev-close {
+  background: none;
+  border: none;
+  color: var(--dim);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.dev-close:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.dev-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dev-spec-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 5px;
+  font-size: 8.5px;
+}
+.dev-spec-key {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 700;
+  color: var(--acc);
+  letter-spacing: 0.8px;
+}
+.dev-spec-val {
+  color: #E2E8F0;
+  text-align: right;
+  letter-spacing: 0.4px;
+}
+[data-theme="day"] .dev-card { background: #E8E4F0; border-color: var(--border); }
+[data-theme="day"] .dev-title { color: #6D28D9; }
+[data-theme="day"] .dev-spec-row { background: rgba(0, 0, 0, 0.03); border-color: rgba(0, 0, 0, 0.08); }
+[data-theme="day"] .dev-spec-key { color: #6D28D9; }
+[data-theme="day"] .dev-spec-val { color: #14111E; }
+
 /* Day / Night Studio Titanium Anti-Glare Theme (Modern Web Guidance) */
 :root[data-theme="day"],
 [data-theme="day"] {
@@ -753,6 +834,42 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
   </div>
 </div>
 
+<!-- Developer Info & Engineering Architecture Diagnostics Modal (Modern Web Guidance) -->
+<div class="dev-modal" id="dev-info-modal" role="dialog" aria-modal="true" aria-labelledby="dev-info-title-label">
+  <div class="dev-card">
+    <div class="dev-hdr">
+      <span class="dev-title" id="dev-info-title-label">ENGINEERING ARCHITECTURE &middot; DIAGNOSTICS</span>
+      <button type="button" class="dev-close" onclick="toggleDevModal(false)" aria-label="Close developer info">&#x2715;</button>
+    </div>
+    <div class="dev-body">
+      <div class="dev-spec-row">
+        <span class="dev-spec-key">VISION ENGINE:</span>
+        <span class="dev-spec-val">MediaPipe Hands WASM (21 3D Landmarks @ 60fps)</span>
+      </div>
+      <div class="dev-spec-row">
+        <span class="dev-spec-key">TRACKING PIPELINE:</span>
+        <span class="dev-spec-val">Double Exponential EMA Smoothing &middot; Sub-15ms Latency</span>
+      </div>
+      <div class="dev-spec-row">
+        <span class="dev-spec-key">AUDIO DSP ENGINE:</span>
+        <span class="dev-spec-val">Native Web Audio API &middot; Multi-node Karplus-Strong &amp; FM Synthesis</span>
+      </div>
+      <div class="dev-spec-row">
+        <span class="dev-spec-key">DYNAMIC THRESHOLD:</span>
+        <span class="dev-spec-val">Anti-Glissando Boundary Gate &middot; Zero Neighbor Trigger</span>
+      </div>
+      <div class="dev-spec-row">
+        <span class="dev-spec-key">GRAPHICS RENDER:</span>
+        <span class="dev-spec-val">Hardware Accelerated Canvas2D &middot; Zero WebGL Dependency Bloat</span>
+      </div>
+      <div class="dev-spec-row">
+        <span class="dev-spec-key">SPEC PROTOCOL:</span>
+        <span class="dev-spec-val">Ponytail Protocol &middot; Google Modern Web Guidance</span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Thermal Gradient Splash Screen (Future Expansion Sprint - Task 1) -->
 <div id="splash-screen" class="splash-screen" role="status" aria-label="System Initializing">
   <div class="splash-content">
@@ -859,6 +976,9 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       </div>
       <div class="h-cell" id="header-rigs-btn" onclick="toggleRigDrawer()" style="cursor:pointer;" title="Quick Rig Switcher Drawer" aria-controls="rig-slide-drawer" aria-expanded="false">
         <span style="color:var(--dim);">RIGS</span> <span class="h-val acc" id="lbl-active-rig">DRUMS</span>
+      </div>
+      <div class="h-cell" id="header-dev-cell" onclick="toggleDevModal()" style="cursor:pointer;" title="Developer Info &amp; Diagnostics" aria-controls="dev-info-modal" aria-expanded="false">
+        <span style="color:var(--dim);">[DEV]</span> <span class="h-val acc">INFO</span>
       </div>
     </div>
   </div>
@@ -3201,12 +3321,26 @@ document.addEventListener('keydown', (e) => {
     if (gModal && gModal.classList.contains('show')) {
       toggleGuideModal(false);
     }
+    const dModal = document.getElementById('dev-info-modal');
+    if (dModal && dModal.classList.contains('show')) {
+      toggleDevModal(false);
+    }
     const rDrawer = document.getElementById('rig-slide-drawer');
     if (rDrawer && !rDrawer.classList.contains('closed')) {
       toggleRigDrawer(false);
     }
   }
 });
+
+let showDevInfo = false;
+function toggleDevModal(force) {
+  const modal = document.getElementById('dev-info-modal');
+  if (!modal) return;
+  showDevInfo = typeof force === 'boolean' ? force : !showDevInfo;
+  modal.classList.toggle('show', showDevInfo);
+  const btn = document.getElementById('header-dev-cell');
+  if (btn) btn.setAttribute('aria-expanded', String(showDevInfo));
+}
 
 let showGuide = false;
 function toggleGuideModal(force) {
@@ -3270,6 +3404,10 @@ document.addEventListener('click', (e) => {
   const gModal = document.getElementById('m-guide');
   if (gModal && gModal.classList.contains('show') && e.target === gModal) {
     toggleGuideModal(false);
+  }
+  const dModal = document.getElementById('dev-info-modal');
+  if (dModal && dModal.classList.contains('show') && e.target === dModal) {
+    toggleDevModal(false);
   }
   const rDrawer = document.getElementById('rig-slide-drawer');
   const rBtn = document.getElementById('header-rigs-btn');
