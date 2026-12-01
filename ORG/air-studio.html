@@ -664,7 +664,7 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
 }
 .rig-drawer-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
 }
 .rig-card-btn {
@@ -720,6 +720,23 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
 [data-theme="day"] .rig-drawer-title {
   color: #6D28D9;
 }
+
+/* Plucked Strings Metallic Rack & Chips */
+.pluck-mode { display:flex; flex-direction:column; gap:6px; padding:8px !important; height:auto !important; width:100%; box-sizing:border-box; }
+.pluck-chip-bar { display:flex; gap:6px; margin-bottom:2px; }
+.pluck-chip { flex:1; padding:5px 8px; background:var(--panel); border:1px solid var(--border); border-radius:3px; font-family:'IBM Plex Mono',monospace; font-size:9px; font-weight:700; color:var(--dim); cursor:pointer; transition:all 0.15s; text-align:center; }
+.pluck-chip:hover { border-color:var(--acc); color:var(--fg); }
+.pluck-chip.active { background:rgba(192,132,252,0.16); border-color:var(--acc); color:var(--acc); }
+.gz-string-row { display:flex; align-items:center; gap:10px; padding:7px 10px; background:#14131E; border:1px solid #282337; border-radius:5px; cursor:pointer; transition:all 0.12s; width:100%; box-sizing:border-box; }
+.gz-string-row:hover { background:#191728; border-color:#42385E; }
+.gz-string-row.lit { background:#221E36; border-color:#FACC15; box-shadow:0 0 12px rgba(250,204,21,0.35); }
+.gz-str-wire-silver { flex:1; height:2px; background:linear-gradient(90deg, #64748B, #F8FAFC 30%, #E2E8F0 70%, #64748B); border-radius:1px; }
+.gz-str-wire-gold { flex:1; height:2.5px; background:linear-gradient(90deg, #854D0E, #FEF08A 30%, #F59E0B 70%, #854D0E); border-radius:1px; }
+.gz-string-row.lit .gz-str-wire-silver { height:3px; background:#FFFFFF; }
+.gz-string-row.lit .gz-str-wire-gold { height:3.5px; background:#FDE047; }
+[data-theme="day"] .gz-string-row { background:#DCD6E8; border-color:var(--border); }
+[data-theme="day"] .pluck-chip { color:#413B52; }
+[data-theme="day"] .pluck-chip.active { color:#6D28D9; border-color:#6D28D9; background:rgba(109,40,217,0.12); }
 
 @media (max-width:850px) and (min-width:601px) {
   .h-logo { padding:0 14px; font-size:25px; letter-spacing:3px; }
@@ -794,7 +811,7 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       <div class="shortcut-row"><span>Switch to Piano</span><span class="shortcut-key">SHIFT+P</span></div>
       <div class="shortcut-row"><span>Switch to Xylophone</span><span class="shortcut-key">X</span></div>
       <div class="shortcut-row"><span>Switch to Tamte Folk</span><span class="shortcut-key">T</span></div>
-      <div class="shortcut-row"><span>Switch to Plucked Strings</span><span class="shortcut-key">G / V</span></div>
+      <div class="shortcut-row"><span>Switch to Plucked Strings</span><span class="shortcut-key">V</span></div>
       <div class="shortcut-row"><span>Fullscreen</span><span class="shortcut-key">F</span></div>
       <div class="shortcut-row"><span>Toggle Extended Octaves</span><span class="shortcut-key">O</span></div>
       <div class="shortcut-row"><span>Toggle Shortcuts Dialog</span><span class="shortcut-key">?</span></div>
@@ -1018,6 +1035,11 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
         <span class="rig-btn-name">TAMTE FOLK</span>
         <span class="rig-btn-sub">Dual Membrane &middot; Key: T</span>
       </button>
+      <button type="button" class="rig-card-btn" data-rig="pluck" onclick="selectRigDrawer('pluck')">
+        <span class="rig-btn-icon">[PLUCK]</span>
+        <span class="rig-btn-name">PLUCKED STRINGS</span>
+        <span class="rig-btn-sub">Chinese / Indian &middot; Key: V</span>
+      </button>
     </div>
   </div>
 
@@ -1089,6 +1111,8 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
         <button class="inst-btn active" data-inst="drums" title="Press D">DRUMS</button>
         <button class="inst-btn" data-inst="piano" title="Press Shift+P">PIANO</button>
         <button class="inst-btn" data-inst="xylophone" title="Press X">XYLOPHONE</button>
+        <button class="inst-btn" data-inst="tamte" title="Press T">TAMTE</button>
+        <button class="inst-btn" data-inst="pluck" title="Press V">PLUCK</button>
         <button id="layout-mode-btn" class="inst-btn secondary" type="button" title="Toggle standard or mini layout">LAYOUT: STANDARD</button>
       </div>
       <div class="pt" id="right-title">// ACOUSTIC DRUMS</div>
@@ -1188,6 +1212,38 @@ const TAMTE_KIT = [
 ];
 let tamteHitStates = {};
 let hoveredTamte = {};
+
+// Plucked Strings: Chinese Pentatonic (D Major) & Indian Carnatic (Mayamalavagowla)
+const PLUCK_STRINGS = {
+  chinese: [
+    { id:'gz1', note:'D3', freq:146.83, isRoot:true },
+    { id:'gz2', note:'E3', freq:164.81, isRoot:false },
+    { id:'gz3', note:'F#3', freq:185.00, isRoot:false },
+    { id:'gz4', note:'A3', freq:220.00, isRoot:false },
+    { id:'gz5', note:'B3', freq:246.94, isRoot:false },
+    { id:'gz6', note:'D4', freq:293.66, isRoot:true },
+    { id:'gz7', note:'E4', freq:329.63, isRoot:false },
+    { id:'gz8', note:'F#4', freq:369.99, isRoot:false },
+    { id:'gz9', note:'A4', freq:440.00, isRoot:false },
+    { id:'gz10', note:'B4', freq:493.88, isRoot:false },
+    { id:'gz11', note:'D5', freq:587.33, isRoot:true }
+  ],
+  indian: [
+    { id:'vn1', note:'Sa', freq:146.83, isRoot:true },
+    { id:'vn2', note:'Ri', freq:155.56, isRoot:false },
+    { id:'vn3', note:'Ga', freq:185.00, isRoot:false },
+    { id:'vn4', note:'Ma', freq:196.00, isRoot:false },
+    { id:'vn5', note:'Pa', freq:220.00, isRoot:true },
+    { id:'vn6', note:'Dha', freq:246.94, isRoot:false },
+    { id:'vn7', note:'Ni', freq:277.18, isRoot:false },
+    { id:'vn8', note:"S'", freq:293.66, isRoot:true },
+    { id:'vn9', note:"P'", freq:440.00, isRoot:true }
+  ]
+};
+let pluckMode = 'chinese';
+let pluckVibrations = {};
+let lastPluckTime = { right: {}, left: {} };
+let lastIndexTip = { right: null, left: null };
 
 let selectedInst = null;
 let privacyMode = false;
@@ -1743,6 +1799,90 @@ function playTamteSound(id, velocity=1) {
   else playTamte(velocity);
 }
 
+function playPluckString(freq, velocity=1, mode=pluckMode) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const vol = Math.min(1.5, Math.max(0.25, velocity));
+
+  if (mode === 'indian') {
+    const g = mkG(0.45 * vol);
+    g.gain.setValueAtTime(0.45 * vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 1.25);
+
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, t);
+
+    const jivali = audioCtx.createBiquadFilter();
+    jivali.type = 'lowpass';
+    jivali.frequency.setValueAtTime(Math.min(7500, freq * 7), t);
+    jivali.frequency.exponentialRampToValueAtTime(Math.max(300, freq * 1.5), t + 0.85);
+    osc.connect(jivali);
+    jivali.connect(g);
+
+    const kudam = audioCtx.createBiquadFilter();
+    kudam.type = 'bandpass';
+    kudam.frequency.value = 180;
+    kudam.Q.value = 3.2;
+    const bodyOsc = audioCtx.createOscillator();
+    bodyOsc.type = 'triangle';
+    bodyOsc.frequency.setValueAtTime(freq * 0.5, t);
+    const bodyG = mkG(0.3 * vol);
+    bodyG.gain.setValueAtTime(0.3 * vol, t);
+    bodyG.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+    bodyOsc.connect(kudam);
+    kudam.connect(bodyG);
+
+    const entry = claimVoice(() => { try { osc.stop(); bodyOsc.stop(); } catch (e) {} });
+    osc.start(t); bodyOsc.start(t);
+    osc.stop(t + 1.25); bodyOsc.stop(t + 0.65);
+    osc.onended = () => releaseVoice(entry);
+    return;
+  }
+
+  // Chinese D Major Pentatonic
+  const dur = 2.2;
+  const bodyG = mkG(0.65 * vol);
+  const bodyFilter = audioCtx.createBiquadFilter();
+  bodyFilter.type = 'peaking';
+  bodyFilter.frequency.value = 380;
+  bodyFilter.Q.value = 2.2;
+  bodyFilter.gain.value = 4.5;
+
+  const pick = audioCtx.createBufferSource();
+  pick.buffer = noiseBuf(0.025);
+  const pickF = audioCtx.createBiquadFilter();
+  pickF.type = 'bandpass';
+  pickF.frequency.value = Math.min(8000, freq * 3.5);
+  pickF.Q.value = 4.0;
+  const pickG = audioCtx.createGain();
+  pickG.gain.setValueAtTime(0.42 * vol, t);
+  pickG.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
+  pick.connect(pickF); pickF.connect(pickG); pickG.connect(bodyG);
+
+  const f0 = audioCtx.createOscillator();
+  f0.type = 'triangle';
+  f0.frequency.setValueAtTime(freq, t);
+  const f0G = audioCtx.createGain();
+  f0G.gain.setValueAtTime(0.8 * vol, t);
+  f0G.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  f0.connect(f0G); f0G.connect(bodyFilter);
+
+  const f1 = audioCtx.createOscillator();
+  f1.type = 'sine';
+  f1.frequency.setValueAtTime(freq * 2.01, t);
+  const f1G = audioCtx.createGain();
+  f1G.gain.setValueAtTime(0.4 * vol, t);
+  f1G.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.45);
+  f1.connect(f1G); f1G.connect(bodyFilter);
+  bodyFilter.connect(bodyG);
+
+  const entry = claimVoice(() => { try { pick.stop(); f0.stop(); f1.stop(); } catch (e) {} });
+  pick.start(t); f0.start(t); f1.start(t);
+  pick.stop(t + 0.025); f0.stop(t + dur); f1.stop(t + dur * 0.45);
+  f0.onended = () => releaseVoice(entry);
+}
+
 // ═══════════════════════════════════════════════
 // UI & CONTROLS
 // ═══════════════════════════════════════════════
@@ -1838,10 +1978,20 @@ function buildUI() {
     buildXylophoneKeys();
   } else if (currentInst === 'tamte') {
     document.getElementById('right-title').textContent = 'TAMTE & DOLLU (FOLK PERCUSSION)';
+    document.getElementById('inst-overlay').textContent = 'TAMTE';
     document.getElementById('f-inst').textContent = 'TAMTE & DOLLU';
     document.getElementById('pad-grid').classList.remove('gone');
     document.getElementById('piano-keys').classList.add('gone');
     buildTamtePads();
+  } else if (currentInst === 'pluck') {
+    const isIndian = pluckMode === 'indian';
+    document.getElementById('right-title').textContent = isIndian ? '// PLUCKED STRINGS - INDIAN' : '// PLUCKED STRINGS - CHINESE';
+    document.getElementById('inst-overlay').textContent = isIndian ? 'PLUCK: IN' : 'PLUCK: CN';
+    document.getElementById('f-inst').textContent = isIndian ? 'PLUCK: IN' : 'PLUCK: CN';
+    document.getElementById('pad-grid').classList.add('gone');
+    const pk = document.getElementById('piano-keys');
+    pk.classList.remove('gone', 'xylo-mode', 'mini');
+    buildPluckDeck();
   }
 }
 
@@ -1980,8 +2130,9 @@ function triggerTamteHit(id, velocity=1, x=null, y=null) {
 }
 
 function buildPianoKeys() {
-  document.getElementById('piano-keys').classList.remove('xylo-mode');
-  document.getElementById('piano-keys').innerHTML = '';
+  const pk = document.getElementById('piano-keys');
+  pk.classList.remove('xylo-mode', 'pluck-mode');
+  pk.innerHTML = '';
   const keys = getPianoSet();
   const whites = keys.filter(k => k.color === 'white');
   whites.forEach(k => {
@@ -1989,7 +2140,7 @@ function buildPianoKeys() {
     d.className = 'pk white';
     d.id = 'pk-' + k.id;
     d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
-    document.getElementById('piano-keys').appendChild(d);
+    pk.appendChild(d);
   });
   const blackW = (100 / whites.length) * 0.60;
   keys.filter(k => k.color === 'black').forEach(k => {
@@ -2001,20 +2152,64 @@ function buildPianoKeys() {
     d.style.width = `${blackW}%`;
     d.style.left = `calc(${leftPct}% - ${blackW / 2}%)`;
     d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
-    document.getElementById('piano-keys').appendChild(d);
+    pk.appendChild(d);
   });
 }
 
 function buildXylophoneKeys() {
-  document.getElementById('piano-keys').classList.add('xylo-mode');
-  document.getElementById('piano-keys').innerHTML = '';
+  const pk = document.getElementById('piano-keys');
+  pk.classList.remove('pluck-mode');
+  pk.classList.add('xylo-mode');
+  pk.innerHTML = '';
   const keys = getXylophoneSet();
   keys.forEach((k, i) => {
     const d = document.createElement('div');
     d.className = `pk xylo xylo-${i % 7}`;
     d.id = 'pk-' + k.id;
     d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
-    document.getElementById('piano-keys').appendChild(d);
+    pk.appendChild(d);
+  });
+}
+
+function choosePluckMode(mode) {
+  pluckMode = mode;
+  if (currentInst === 'pluck') buildUI();
+  addLog(`[PLUCK] MODE: ${mode.toUpperCase()}`, 'sys');
+}
+
+function buildPluckDeck() {
+  const pk = document.getElementById('piano-keys');
+  if (!pk) return;
+  pk.className = 'pluck-mode';
+  pk.replaceChildren();
+
+  const bar = document.createElement('div');
+  bar.className = 'pluck-chip-bar';
+  ['chinese', 'indian'].forEach(mode => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pluck-chip' + (pluckMode === mode ? ' active' : '');
+    b.textContent = mode.toUpperCase();
+    b.onclick = () => choosePluckMode(mode);
+    bar.appendChild(b);
+  });
+  pk.appendChild(bar);
+
+  const isIndian = pluckMode === 'indian';
+  PLUCK_STRINGS[pluckMode].forEach((str, idx) => {
+    const isGold = idx % 2 === 1 || str.isRoot;
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'gz-string-row';
+    row.id = 'str-' + str.id;
+    row.setAttribute('aria-label', `Pluck ${str.note}`);
+    row.onclick = () => {
+      playPluckString(str.freq, 1.0, pluckMode);
+      pluckVibrations[str.id] = { amp: 14, startTime: performance.now(), freq: str.freq, pluckX: 0 };
+      onHit(`PLUCK ${isIndian ? 'IN' : 'CN'} [${str.note}]`, str.id, 1);
+    };
+    row.innerHTML = `<span style="color:${isGold ? '#FDE047' : '#E2E8F0'};font-weight:700;width:28px;font-size:9px;text-align:left;">${str.note}</span><div class="${isGold ? 'gz-str-wire-gold' : 'gz-str-wire-silver'}"></div><span style="color:var(--dim);font-size:8px;">${Math.round(str.freq)}Hz</span>`;
+    pk.appendChild(row);
   });
 }
 
@@ -2023,8 +2218,10 @@ function setInstrumentBackground() {
     drums: `data:image/svg+xml,%3Csvg width='400' height='300' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%239B7F5C;stop-opacity:0.45' /%3E%3Cstop offset='100%25' style='stop-color:%236B5640;stop-opacity:0.35' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g1)'/%3E%3Ccircle cx='100' cy='100' r='50' fill='none' stroke='%23E8E8E8' stroke-width='2' opacity='0.6'/%3E%3Ccircle cx='300' cy='150' r='45' fill='none' stroke='%23E8E8E8' stroke-width='2' opacity='0.6'/%3E%3Ccircle cx='200' cy='250' r='40' fill='none' stroke='%23E8E8E8' stroke-width='2' opacity='0.6'/%3E%3C/svg%3E`,
     piano: `data:image/svg+xml,%3Csvg width='400' height='300' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g2'%3E%3Cstop offset='0%25' style='stop-color:%23F9F9F5;stop-opacity:0.35' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g2)'/%3E%3C/svg%3E`,
     xylophone: `data:image/svg+xml,%3Csvg width='400' height='300' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g3'%3E%3Cstop offset='0%25' style='stop-color:%2300FF66;stop-opacity:0.35' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g3)'/%3E%3C/svg%3E`,
+    tamte: `data:image/svg+xml,%3Csvg width='400' height='300' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g4'%3E%3Cstop offset='0%25' style='stop-color:%23D97706;stop-opacity:0.30' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g4)'/%3E%3C/svg%3E`,
+    pluck: `data:image/svg+xml,%3Csvg width='400' height='300' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g5'%3E%3Cstop offset='0%25' style='stop-color:%2338BDF8;stop-opacity:0.25' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g5)'/%3E%3C/svg%3E`,
   };
-  document.getElementById('inst-bg').style.backgroundImage = `url('${bgPatterns[currentInst]}')`;
+  document.getElementById('inst-bg').style.backgroundImage = bgPatterns[currentInst] ? `url('${bgPatterns[currentInst]}')` : 'none';
 }
 
 function setSensitivity(val, btn=null) {
@@ -2147,6 +2344,8 @@ function drawFrame(handResults) {
     drawARXylophoneOverlay(ctx, W, H);
   } else if (currentInst === 'tamte') {
     drawARTamteOverlay(ctx, W, H);
+  } else if (currentInst === 'pluck') {
+    drawARPluckOverlay(ctx, W, H);
   }
 
   // 3. Draw AR Hit Ripples
@@ -2589,6 +2788,57 @@ function drawARTamteOverlay(ctx, W, H) {
   ctx.restore();
 }
 
+function drawARPluckOverlay(ctx, W, H) {
+  const strings = PLUCK_STRINGS[pluckMode];
+  const x1 = W * 0.08, x2 = W * 0.92;
+  const topY = H * 0.32, bottomY = H * 0.88;
+  const stepY = (bottomY - topY) / (strings.length - 1);
+  const now = performance.now();
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(13, 12, 19, 0.78)';
+  ctx.fillRect(x1 - 12, topY - 26, (x2 - x1) + 24, (bottomY - topY) + 50);
+  ctx.strokeStyle = 'rgba(192, 132, 252, 0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x1 - 12, topY - 26, (x2 - x1) + 24, (bottomY - topY) + 50);
+
+  ctx.fillStyle = '#C084FC';
+  ctx.font = '700 9px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'left';
+  const title = pluckMode === 'indian'
+    ? '// AR PLUCK - CARNATIC METALLIC STRINGS (SILVER & BRASS)'
+    : '// AR PLUCK - PENTATONIC METALLIC STRINGS (SILVER & GOLD)';
+  ctx.fillText(title, x1, topY - 10);
+
+  strings.forEach((str, i) => {
+    const baseY = topY + i * stepY;
+    const isGold = i % 2 === 1 || str.isRoot;
+    const vib = pluckVibrations[str.id];
+    let amp = 0;
+    if (vib) {
+      const elapsed = (now - vib.startTime) / 1000;
+      amp = vib.amp * Math.exp(-elapsed * 3.2) * Math.cos(2 * Math.PI * (vib.freq / 7) * elapsed);
+      if (Math.abs(amp) < 0.2) delete pluckVibrations[str.id];
+    }
+
+    ctx.beginPath();
+    ctx.strokeStyle = amp !== 0 ? (isGold ? '#FEF08A' : '#FFFFFF') : (isGold ? '#D97706' : '#94A3B8');
+    ctx.lineWidth = amp !== 0 ? (isGold ? 2.8 : 2.4) : (isGold ? 2.0 : 1.4);
+    ctx.moveTo(x1, baseY);
+    if (amp !== 0) ctx.quadraticCurveTo(vib.pluckX || (x1 + x2) * 0.5, baseY + amp, x2, baseY);
+    else ctx.lineTo(x2, baseY);
+    ctx.stroke();
+
+    ctx.fillStyle = isGold ? '#FDE047' : '#E2E8F0';
+    ctx.font = '700 9px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(str.note, x1 - 4, baseY + 3);
+    ctx.textAlign = 'left';
+    ctx.fillText(`${Math.round(str.freq)}Hz`, x2 + 4, baseY + 3);
+  });
+  ctx.restore();
+}
+
 // ═══════════════════════════════════════════════
 // AR SHOCKWAVE RIPPLES
 // ═══════════════════════════════════════════════
@@ -2726,6 +2976,7 @@ function markHandMissing(handLabel) {
   if (st.missingSince === null) st.missingSince = now;
   if (now - st.missingSince > HAND_GRACE_MS) {
     st.armed = true;
+    lastIndexTip[handLabel] = null;
     FINGER_LANDMARKS.forEach(f => {
       if (multiFingerState[handLabel][f]) {
         multiFingerState[handLabel][f].armed = true;
@@ -2813,6 +3064,8 @@ function processHands(results) {
       processXylophoneMultiFinger(landmarks, handLabel, W, H, now);
     } else if (currentInst === 'tamte') {
       processTamteMultiFinger(landmarks, handLabel, W, H, now);
+    } else if (currentInst === 'pluck') {
+      processPluck(landmarks, handLabel, W, H, now);
     }
   });
 }
@@ -3051,6 +3304,41 @@ function processTamteMultiFinger(landmarks, handLabel, W, H, now) {
   }
 }
 
+function processPluck(landmarks, handLabel, W, H, now) {
+  const tipLm = landmarks[8];
+  if (!tipLm) return;
+  const tipX = (1 - tipLm.x) * W;
+  const tipY = tipLm.y * H;
+  const prev = lastIndexTip[handLabel];
+  lastIndexTip[handLabel] = { x: tipX, y: tipY };
+  if (!prev) return;
+
+  const x1 = W * 0.08, x2 = W * 0.92;
+  if (tipX < x1 || tipX > x2) return;
+
+  const topY = H * 0.32, bottomY = H * 0.88;
+  const strings = PLUCK_STRINGS[pluckMode];
+  const stepY = (bottomY - topY) / (strings.length - 1);
+  const speed = Math.abs(tipY - prev.y);
+  if (speed <= 2.0) return;
+
+  const isIndian = pluckMode === 'indian';
+  strings.forEach((str, i) => {
+    const sy = topY + i * stepY;
+    const crossed = (prev.y <= sy && tipY >= sy) || (prev.y >= sy && tipY <= sy);
+    if (!crossed) return;
+    const lastHit = lastPluckTime[handLabel][str.id] || 0;
+    if (now - lastHit <= 60) return;
+
+    lastPluckTime[handLabel][str.id] = now;
+    const vel = Math.min(1.5, Math.max(0.4, speed / 5.2));
+    playPluckString(str.freq, vel, pluckMode);
+    pluckVibrations[str.id] = { amp: Math.min(14, vel * 9.5), startTime: now, freq: str.freq, pluckX: tipX };
+    arHitRipples.push({ x: tipX, y: sy, radius: 8, maxRadius: 36, color: str.isRoot ? '#10B981' : '#C084FC', alpha: 0.95 });
+    onHit(`PLUCK ${isIndian ? 'IN' : 'CN'} [${str.note}]`, str.id, vel);
+  });
+}
+
 function onHit(name, padId, velocity=1) {
   totalHits++;
   document.getElementById('bn').textContent = String(totalHits).padStart(3, '0');
@@ -3060,7 +3348,7 @@ function onHit(name, padId, velocity=1) {
   document.getElementById('f-lat').textContent = actualLatencyMs + 'ms';
   document.getElementById('cpu-usage').textContent = cpuUsagePct + '%';
 
-  const el = document.getElementById('pad-' + padId) || document.getElementById('pk-' + padId);
+  const el = document.getElementById('pad-' + padId) || document.getElementById('pk-' + padId) || document.getElementById('str-' + padId);
   if (el) {
     el.classList.add('lit');
     setTimeout(() => el.classList.remove('lit'), 140);
@@ -3309,6 +3597,14 @@ document.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyX' && running) {
     e.preventDefault();
     switchInstrument('xylophone');
+  }
+  else if (e.code === 'KeyT' && running) {
+    e.preventDefault();
+    switchInstrument('tamte');
+  }
+  else if (e.code === 'KeyV' && running) {
+    e.preventDefault();
+    switchInstrument('pluck');
   }
   else if (e.code === 'KeyF') {
     e.preventDefault();
