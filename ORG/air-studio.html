@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="dark light">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>AIR//STUDIO v3.3 PROFESSIONAL — ADVANCED MUSIC PRODUCTION</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
 <style>
 *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
 :root {
+  color-scheme: dark;
   --bg:     #080808;
   --fg:     #EFEFEF;
   --acc:    #C084FC;
@@ -16,9 +18,12 @@
   --green:  #00FF66;
   --border: #1E1E1E;
   --panel:  #0F0F0F;
-  --dim:    #555;
+  --dim:    #8E89A3;
   --wood:   #5C4033;
   --metal:  #C0C0C0;
+  --scrollbar-thumb: rgba(192, 132, 252, 0.45);
+  --scrollbar-track: transparent;
+  accent-color: var(--acc);
 }
 
 html { width:100%; height:100%; overflow:hidden; }
@@ -93,13 +98,14 @@ body { width:100%; height:100vh; overflow:hidden; background:var(--bg); color:va
 
 #app { display:grid; grid-template-rows:44px 1fr 3px; height:100vh; border:1px solid var(--border); position:relative; }
 #bottom-bar { height:3px; background:linear-gradient(90deg, var(--border) 0%, rgba(192,132,252,0.6) 50%, var(--border) 100%); flex-shrink:0; }
-#header { display:flex; align-items:stretch; border-bottom:1px solid var(--border); background:#09090c; color:var(--fg); overflow-x:auto; overflow-y:hidden; flex-shrink:0; }
+#header { display:flex; align-items:stretch; border-bottom:1px solid var(--border); background:#09090c; color:var(--fg); overflow:hidden; flex-shrink:0; }
 .h-logo { font-family:'Bebas Neue',sans-serif; font-size:23px; letter-spacing:3px; background:#09090c; color:#C084FC; padding:0 18px; display:flex; align-items:center; border-right:1px solid var(--border); flex-shrink:0; font-weight:700; user-select:none; text-shadow:none; box-shadow:none; }
-.h-stats { display:flex; align-items:stretch; flex:1; overflow:hidden; }
-.h-cell { display:flex; align-items:center; justify-content:center; gap:7px; padding:0 10px; height:100%; flex:1; border-right:1px solid var(--border); font-size:8.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--dim); font-weight:600; white-space:nowrap; transition:all 0.15s; }
+.h-stats { display:flex; align-items:stretch; flex:1; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track); }
+.h-cell { display:flex; align-items:center; justify-content:center; gap:7px; padding:0 10px; height:100%; flex:1 0 auto; border-right:1px solid var(--border); font-size:8.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--dim); font-weight:600; white-space:nowrap; transition:background 0.15s ease-out, scale 0.15s ease-out; }
 .h-cell .h-val { color:#FFFFFF; font-weight:700; font-family:'IBM Plex Mono',monospace; font-size:11px; }
 .h-cell .h-val.acc { color:var(--acc); }
-.h-cell:hover { background:rgba(192,132,252,0.06); }
+.h-cell:hover { background:rgba(192,132,252,0.08); }
+.h-cell[onclick]:active { scale:0.97; }
 .h-cell.privacy-on { background:rgba(192,132,252,0.35); color:#fff; }
 
 .dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; transition:all 0.35s; }
@@ -128,7 +134,7 @@ body { width:100%; height:100vh; overflow:hidden; background:var(--bg); color:va
 .vol-num { font-family:'Bebas Neue',sans-serif; font-size:24px; color:var(--acc); font-weight:700; }
 .vol-track { height:7px; background:var(--border); position:relative; margin-bottom:8px; border-radius:4px; overflow:hidden; }
 .vol-fill { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg, var(--blue), var(--acc), var(--green)); width:75%; transition:width 0.04s; border-radius:4px; }
-input[type=range]#vr { width:100%; appearance:none; background:transparent; height:18px; outline:none; }
+input[type=range]#vr { width:100%; appearance:none; background:transparent; height:18px; }
 input[type=range]#vr::-webkit-slider-thumb { appearance:none; width:15px; height:15px; background:var(--fg); border:2px solid var(--acc); margin-top:-5px; cursor:pointer; border-radius:50%; transition:all 0.18s; }
 input[type=range]#vr::-webkit-slider-thumb:hover { background:var(--acc); box-shadow:0 0 10px var(--acc); }
 
@@ -143,13 +149,34 @@ input[type=range]#vr::-webkit-slider-thumb:hover { background:var(--acc); box-sh
 .sens-num { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:1px; color:var(--acc); font-weight:700; }
 .sens-meter { position:relative; height:8px; background:var(--border); border-radius:6px; overflow:hidden; border:1px solid rgba(0,170,255,0.35); margin-bottom:8px; }
 .sens-fill { position:absolute; left:0; top:0; bottom:0; width:35%; background:linear-gradient(90deg, var(--blue), var(--acc), var(--green)); border-radius:6px; }
-input[type=range]#sens { width:100%; appearance:none; background:transparent; height:16px; outline:none; }
+input[type=range]#sens { width:100%; appearance:none; background:transparent; height:16px; }
 input[type=range]#sens::-webkit-slider-thumb { appearance:none; width:14px; height:14px; background:var(--fg); border:2px solid var(--acc); cursor:pointer; border-radius:50%; transition:all 0.15s; box-shadow:0 0 12px rgba(192,132,252,0.35); }
 input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-shadow:0 0 12px rgba(192,132,252,0.65); }
 
+/* Standardized Scrollbars & Modern Web Guidance Interaction States */
+.modal, #log, #right { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }
+@supports not (scrollbar-color: auto) {
+  .modal, #log, #right, .h-stats { scrollbar-width: auto; }
+  .modal::-webkit-scrollbar, #log::-webkit-scrollbar, #right::-webkit-scrollbar { width: 6px; height: 6px; }
+  .modal::-webkit-scrollbar-thumb, #log::-webkit-scrollbar-thumb, #right::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 3px; }
+  .modal::-webkit-scrollbar-track, #log::-webkit-scrollbar-track, #right::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+}
+
+:where(button, .h-cell, .inst-card, .pad, .gz-string-row, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+:where(.ctrl-btn, .inst-btn, .sens-btn, .rig-card-btn, .pluck-chip, .mbtn) {
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out, scale 150ms ease-out, background 150ms ease-out, border-color 150ms ease-out;
+}
+:where(.ctrl-btn, .inst-btn, .sens-btn, .rig-card-btn, .pluck-chip, .mbtn):active {
+  scale: 0.97;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+
 #log { flex:1; overflow-y:auto; padding:10px 16px; display:flex; flex-direction:column; gap:4px; }
-#log::-webkit-scrollbar { width:4px; }
-#log::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
 .ll { font-size:11px; letter-spacing:1px; color:var(--dim); line-height:2.2; }
 .ll.hit { color:var(--acc); font-weight:700; }
 .ll.sys { color:var(--green); opacity:0.95; font-weight:500; }
@@ -569,6 +596,7 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
 /* Day / Night Studio Titanium Anti-Glare Theme (Modern Web Guidance) */
 :root[data-theme="day"],
 [data-theme="day"] {
+  color-scheme: light;
   --bg: #DCD7E5;
   --surface: #E8E4F0;
   --panel: #DDD8E7;
@@ -576,15 +604,20 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
   --fg: #14111E;
   --dim: #413B52;
   --acc: #6D28D9;
+  --scrollbar-thumb: rgba(109, 40, 217, 0.45);
 }
 [data-theme="day"] body { background: var(--bg); color: var(--fg); }
 [data-theme="day"] #header { background: #E8E4F0; border-bottom-color: var(--border); }
+[data-theme="day"] .h-logo { background: #D3CDDF; color: #6D28D9; border-right-color: var(--border); }
 [data-theme="day"] #left { background: #DDD8E7; border-right-color: var(--border); }
 [data-theme="day"] #right { background: #DDD8E7; border-left-color: var(--border); }
 [data-theme="day"] .h-cell { border-right-color: var(--border); }
 [data-theme="day"] .h-cell .h-val { color: #14111E; }
 [data-theme="day"] .pt { color: #14111E !important; }
 [data-theme="day"] .vol-lbl, [data-theme="day"] .sens-lbl { color: #14111E !important; }
+[data-theme="day"] .inst-btn { background: rgba(0, 0, 0, 0.04); color: #413B52; }
+[data-theme="day"] .inst-btn.active { background: #6D28D9; color: #FFFFFF; border-color: #6D28D9; }
+[data-theme="day"] .ll.sys { color: #047857; }
 [data-theme="day"] .shortcuts-card,
 [data-theme="day"] .guide-card { background: #E8E4F0; border-color: var(--border); }
 [data-theme="day"] .shortcuts-title,
@@ -911,17 +944,17 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       </div>
       <div class="modal-rule"></div>
       <div class="inst-grid">
-        <div class="inst-card" onclick="selectInstrument('drums', this)">
+        <div class="inst-card" role="button" tabindex="0" onclick="selectInstrument('drums', this)">
           <div class="inst-icon">[DRUMS]</div>
           <div class="inst-name">ACOUSTIC DRUMS</div>
           <div class="inst-desc">4 Professional Drums · Full Dynamics · Key: D</div>
         </div>
-        <div class="inst-card" onclick="selectInstrument('piano', this)">
+        <div class="inst-card" role="button" tabindex="0" onclick="selectInstrument('piano', this)">
           <div class="inst-icon">[PIANO]</div>
           <div class="inst-name">PIANO</div>
           <div class="inst-desc">8 Keys · Rich Sustain · Key: P</div>
         </div>
-        <div class="inst-card" onclick="selectInstrument('xylophone', this)">
+        <div class="inst-card" role="button" tabindex="0" onclick="selectInstrument('xylophone', this)">
           <div class="inst-icon">[XYLO]</div>
           <div class="inst-name">XYLOPHONE</div>
           <div class="inst-desc">7 Notes · Crisp Tone · Key: X</div>
@@ -981,28 +1014,28 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       </div>
       <div class="h-cell"><span style="color:var(--dim);">CONF</span> <span class="h-val" id="f-conf">---%</span></div>
       <div class="h-cell"><span style="color:var(--dim);">SYS</span> <span class="h-val acc" id="f-sys">READY</span></div>
-      <div class="h-cell" id="header-privacy-cell" onclick="togglePrivacy()" style="cursor:pointer;">
+      <div class="h-cell" id="header-privacy-cell" role="button" tabindex="0" onclick="togglePrivacy()" style="cursor:pointer;">
         <span style="color:var(--dim);">PRIVACY</span> <span class="h-val" id="lbl-privacy">OFF</span>
       </div>
-      <div class="h-cell" id="header-shortcuts-cell" onclick="toggleShortcutsHint()" style="cursor:pointer;" title="Keyboard Shortcuts [?]" aria-controls="shortcuts-modal" aria-expanded="false">
+      <div class="h-cell" id="header-shortcuts-cell" role="button" tabindex="0" onclick="toggleShortcutsHint()" style="cursor:pointer;" title="Keyboard Shortcuts [?]" aria-controls="shortcuts-modal" aria-expanded="false">
         <span style="color:var(--dim);">[?]</span> <span class="h-val acc">KEYS</span>
       </div>
-      <div class="h-cell" id="header-guide-cell" onclick="toggleGuideModal()" style="cursor:pointer;" title="Gesture Guide &amp; Calibration [G]" aria-controls="m-guide" aria-expanded="false">
+      <div class="h-cell" id="header-guide-cell" role="button" tabindex="0" onclick="toggleGuideModal()" style="cursor:pointer;" title="Gesture Guide &amp; Calibration [G]" aria-controls="m-guide" aria-expanded="false">
         <span style="color:var(--dim);">[?]</span> <span class="h-val acc">GUIDE</span>
       </div>
-      <div class="h-cell" id="header-theme-btn" onclick="toggleTheme()" style="cursor:pointer;" title="Toggle Day/Night Anti-Glare Theme" aria-label="Toggle theme">
+      <div class="h-cell" id="header-theme-btn" role="button" tabindex="0" onclick="toggleTheme()" style="cursor:pointer;" title="Toggle Day/Night Anti-Glare Theme" aria-label="Toggle theme">
         <span style="color:var(--dim);">THEME</span> <span class="h-val acc" id="lbl-theme">NIGHT</span>
       </div>
-      <div class="h-cell" id="header-rigs-btn" onclick="toggleRigDrawer()" style="cursor:pointer;" title="Quick Rig Switcher Drawer" aria-controls="rig-slide-drawer" aria-expanded="false">
+      <div class="h-cell" id="header-rigs-btn" role="button" tabindex="0" onclick="toggleRigDrawer()" style="cursor:pointer;" title="Quick Rig Switcher Drawer" aria-controls="rig-slide-drawer" aria-expanded="false">
         <span style="color:var(--dim);">RIGS</span> <span class="h-val acc" id="lbl-active-rig">DRUMS</span>
       </div>
-      <div class="h-cell" id="header-dev-cell" onclick="toggleDevModal()" style="cursor:pointer;" title="Developer Info &amp; Diagnostics" aria-controls="dev-info-modal" aria-expanded="false">
+      <div class="h-cell" id="header-dev-cell" role="button" tabindex="0" onclick="toggleDevModal()" style="cursor:pointer;" title="Developer Info &amp; Diagnostics" aria-controls="dev-info-modal" aria-expanded="false">
         <span style="color:var(--dim);">[DEV]</span> <span class="h-val acc">INFO</span>
       </div>
-      <div class="h-cell" id="header-octave-btn" onclick="toggleOctaveRange()" style="cursor:pointer;" title="Toggle Extended Multi-Octave Range [O]" aria-controls="piano-keys" aria-expanded="false">
+      <div class="h-cell" id="header-octave-btn" role="button" tabindex="0" onclick="toggleOctaveRange()" style="cursor:pointer;" title="Toggle Extended Multi-Octave Range [O]" aria-controls="piano-keys" aria-expanded="false">
         <span style="color:var(--dim);">OCTAVE</span> <span class="h-val acc" id="lbl-octave">STD (C4)</span>
       </div>
-      <div class="h-cell" id="header-chord-btn" onclick="toggleChordMode()" style="cursor:pointer;" title="Cycle 1-Finger Chord Voicing [M]" aria-pressed="false">
+      <div class="h-cell" id="header-chord-btn" role="button" tabindex="0" onclick="toggleChordMode()" style="cursor:pointer;" title="Cycle 1-Finger Chord Voicing [M]" aria-pressed="false">
         <span style="color:var(--dim);">CHORD</span> <span class="h-val acc" id="lbl-chord">OFF</span>
       </div>
     </div>
@@ -3560,7 +3593,15 @@ document.addEventListener('click', () => {
 
 // KEYBOARD SHORTCUTS
 document.addEventListener('keydown', (e) => {
+  const active = document.activeElement;
+  if ((e.key === 'Enter' || e.code === 'Space') && active && active.matches('[role="button"][tabindex="0"]')) {
+    e.preventDefault();
+    active.click();
+    return;
+  }
+
   if (e.code === 'Space') {
+    if (active && active.matches('button, input, a')) return;
     e.preventDefault();
     if (running && !paused) togglePause();
     else if (!running) launchSystem();
