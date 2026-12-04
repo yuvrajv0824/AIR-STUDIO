@@ -848,6 +848,7 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       <div class="shortcut-row"><span>Fullscreen</span><span class="shortcut-key">F</span></div>
       <div class="shortcut-row"><span>Toggle Extended Octaves</span><span class="shortcut-key">O</span></div>
       <div class="shortcut-row"><span>Cycle 1-Finger Chord Mode</span><span class="shortcut-key">M</span></div>
+      <div class="shortcut-row"><span>Toggle Pitch Bend (Wrist Tilt)</span><span class="shortcut-key">N</span></div>
       <div class="shortcut-row"><span>Toggle Shortcuts Dialog</span><span class="shortcut-key">?</span></div>
     </div>
   </div>
@@ -1037,6 +1038,9 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       </div>
       <div class="h-cell" id="header-chord-btn" role="button" tabindex="0" onclick="toggleChordMode()" style="cursor:pointer;" title="Cycle 1-Finger Chord Voicing [M]" aria-pressed="false">
         <span style="color:var(--dim);">CHORD</span> <span class="h-val acc" id="lbl-chord">OFF</span>
+      </div>
+      <div class="h-cell" id="header-bend-btn" role="button" tabindex="0" onclick="togglePitchBend()" style="cursor:pointer;" title="Toggle Wrist-Tilt Pitch Bend [N]" aria-pressed="false">
+        <span style="color:var(--dim);">BEND</span> <span class="h-val acc" id="lbl-bend">OFF</span>
       </div>
     </div>
   </div>
@@ -1288,9 +1292,12 @@ let extendedKeys = false;
 const CHORD_MODES = ['off', 'maj', 'min', '7th'];
 const CHORD_INTERVALS = { off: [0], maj: [0, 4, 7], min: [0, 3, 7], '7th': [0, 4, 7, 10] };
 let chordModeIdx = 0;
+let pitchBendEnabled = false;
+let pitchBendSt = 0;
+const applyPitchBend = (f) => pitchBendEnabled ? f * Math.pow(2, pitchBendSt / 12) : f;
 const getChordMode = () => CHORD_MODES[chordModeIdx];
 function getChordFrequencies(rootFreq) {
-  return (CHORD_INTERVALS[getChordMode()] || [0]).map(st => rootFreq * Math.pow(2, st / 12));
+  return (CHORD_INTERVALS[getChordMode()] || [0]).map(st => applyPitchBend(rootFreq * Math.pow(2, st / 12)));
 }
 let layoutMode = 'standard';
 let audioCtx, masterGain, analyser, compressor;
@@ -1845,6 +1852,7 @@ function playTamteSound(id, velocity=1) {
 
 function playPluckString(freq, velocity=1, mode=pluckMode) {
   if (!audioCtx) return;
+  freq = applyPitchBend(freq);
   const t = audioCtx.currentTime;
   const vol = Math.min(1.5, Math.max(0.25, velocity));
 
@@ -3064,6 +3072,18 @@ function showZone(name) {
 // ═══════════════════════════════════════════════
 // TRUE POLYPHONIC PARALLEL MULTI-FINGER TRACKING
 // ═══════════════════════════════════════════════
+function updatePitchBendFromHand(landmarks) {
+  if (!pitchBendEnabled) return;
+  const idx = landmarks[5], pinky = landmarks[17];
+  if (!idx || !pinky) return;
+  const span = Math.max(0.06, Math.hypot(pinky.x - idx.x, pinky.y - idx.y));
+  const raw = Math.max(-1, Math.min(1, ((pinky.y - idx.y) / span) * 1.6));
+  const targetSt = Math.abs(raw) < 0.15 ? 0 : Math.sign(raw) * ((Math.abs(raw) - 0.15) / 0.85) * 2.0;
+  pitchBendSt = pitchBendSt * 0.7 + targetSt * 0.3;
+  const lbl = document.getElementById('lbl-bend');
+  if (lbl) lbl.textContent = `${pitchBendSt >= 0 ? '+' : ''}${pitchBendSt.toFixed(1)}ST`;
+}
+
 function processHands(results) {
   if (!running || isCalibrating) return;
   const lms = results.multiHandLandmarks || [];
@@ -3076,6 +3096,11 @@ function processHands(results) {
     markHandMissing('left');
     hoveredKeys = {};
     hoveredDrums = {};
+    if (pitchBendEnabled) {
+      pitchBendSt = 0;
+      const lbl = document.getElementById('lbl-bend');
+      if (lbl) lbl.textContent = '+0.0ST';
+    }
     return;
   }
 
@@ -3097,6 +3122,8 @@ function processHands(results) {
     const handLabel = rawLabel === 'Right' ? 'right' : 'left';
     handsData.push({ landmarks, handLabel, score: hdns[i] ? hdns[i].score : 1 });
   });
+
+  if (handsData.length > 0) updatePitchBendFromHand(handsData[0].landmarks);
 
   handsData.forEach(({ landmarks, handLabel }) => {
     handState[handLabel].missingSince = null;
@@ -3676,6 +3703,10 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     toggleChordMode();
   }
+  else if (e.code === 'KeyN' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT') {
+    e.preventDefault();
+    togglePitchBend();
+  }
   else if (e.code === 'Slash' || (e.key === '?' && !e.ctrlKey && !e.metaKey)) {
     e.preventDefault();
     toggleShortcutsHint();
@@ -3729,6 +3760,16 @@ function toggleChordMode() {
   const btn = document.getElementById('header-chord-btn');
   if (btn) btn.setAttribute('aria-pressed', String(chordModeIdx > 0));
   addLog(`[CHORD] VOICING: ${mode}`, 'sys');
+}
+
+function togglePitchBend() {
+  pitchBendEnabled = !pitchBendEnabled;
+  pitchBendSt = 0;
+  const lbl = document.getElementById('lbl-bend');
+  if (lbl) lbl.textContent = pitchBendEnabled ? '+0.0ST' : 'OFF';
+  const btn = document.getElementById('header-bend-btn');
+  if (btn) btn.setAttribute('aria-pressed', String(pitchBendEnabled));
+  addLog(`[BEND] PITCH MOD: ${pitchBendEnabled ? 'ON (+/-2.0ST)' : 'OFF'}`, 'sys');
 }
 
 let showGuide = false;
