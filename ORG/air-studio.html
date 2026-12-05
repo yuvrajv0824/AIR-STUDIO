@@ -849,6 +849,7 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       <div class="shortcut-row"><span>Toggle Extended Octaves</span><span class="shortcut-key">O</span></div>
       <div class="shortcut-row"><span>Cycle 1-Finger Chord Mode</span><span class="shortcut-key">M</span></div>
       <div class="shortcut-row"><span>Toggle Pitch Bend (Wrist Tilt)</span><span class="shortcut-key">N</span></div>
+      <div class="shortcut-row"><span>Cycle 4-Bar Looper / Clear</span><span class="shortcut-key">L / SHIFT+L</span></div>
       <div class="shortcut-row"><span>Toggle Shortcuts Dialog</span><span class="shortcut-key">?</span></div>
     </div>
   </div>
@@ -1041,6 +1042,9 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       </div>
       <div class="h-cell" id="header-bend-btn" role="button" tabindex="0" onclick="togglePitchBend()" style="cursor:pointer;" title="Toggle Wrist-Tilt Pitch Bend [N]" aria-pressed="false">
         <span style="color:var(--dim);">BEND</span> <span class="h-val acc" id="lbl-bend">OFF</span>
+      </div>
+      <div class="h-cell" id="header-loop-btn" role="button" tabindex="0" onclick="cycleLooper()" style="cursor:pointer;" title="4-Bar Beat Looper [L] | Clear [Shift+L] | Pinch Thumb+Pinky" aria-pressed="false">
+        <span style="color:var(--dim);">LOOP</span> <span class="h-val acc" id="lbl-loop">OFF</span>
       </div>
     </div>
   </div>
@@ -1298,6 +1302,56 @@ const applyPitchBend = (f) => pitchBendEnabled ? f * Math.pow(2, pitchBendSt / 1
 const getChordMode = () => CHORD_MODES[chordModeIdx];
 function getChordFrequencies(rootFreq) {
   return (CHORD_INTERVALS[getChordMode()] || [0]).map(st => applyPitchBend(rootFreq * Math.pow(2, st / 12)));
+}
+const LOOP_BAR_MS = 2000;
+const LOOP_LEN_MS = LOOP_BAR_MS * 4;
+let loopState = 'off';
+let loopEvents = [];
+let loopOrigin = 0, loopLastTick = 0, loopTimer = null, isReplayingLoop = false, lastLoopGestureAt = 0;
+
+function recordLoopHit(type, arg, vel=1, mode='') {
+  if (isReplayingLoop || (loopState !== 'rec' && loopState !== 'overdub')) return;
+  loopEvents.push({ offsetMs: (performance.now() - loopOrigin) % LOOP_LEN_MS, type, arg, vel, mode });
+}
+
+function replayLoopEvent(ev) {
+  isReplayingLoop = true;
+  try {
+    if (ev.type === 'drum') triggerDrumHit(ev.arg, ev.vel);
+    else if (ev.type === 'tamte') triggerTamteHit(ev.arg, ev.vel);
+    else if (ev.type === 'piano') playNote(ev.arg, 0.85, ev.vel);
+    else if (ev.type === 'xylo') playXylophone(ev.arg, ev.vel);
+    else if (ev.type === 'pluck') playPluckString(ev.arg, ev.vel, ev.mode);
+  } finally {
+    isReplayingLoop = false;
+  }
+}
+
+function tickLooper() {
+  if (loopState === 'off') return;
+  const now = performance.now();
+  if (loopState === 'rec' && now - loopOrigin >= LOOP_LEN_MS) {
+    loopState = 'play';
+    addLog(`[LOOP] 4-BAR LOOPING (${loopEvents.length} hits)`, 'sys');
+  }
+  const prevOff = (loopLastTick - loopOrigin) % LOOP_LEN_MS;
+  const curOff = (now - loopOrigin) % LOOP_LEN_MS;
+  loopLastTick = now;
+
+  const bar = Math.floor(curOff / LOOP_BAR_MS) + 1;
+  const lbl = document.getElementById('lbl-loop');
+  if (lbl) {
+    const tag = loopState === 'rec' ? 'REC' : loopState === 'overdub' ? 'DUB' : 'PLAY';
+    lbl.textContent = `${tag} ${bar}/4`;
+    lbl.style.color = loopState === 'rec' ? 'var(--red)' : loopState === 'play' ? 'var(--green)' : 'var(--acc)';
+  }
+
+  loopEvents.forEach(ev => {
+    const due = curOff >= prevOff
+      ? (ev.offsetMs >= prevOff && ev.offsetMs < curOff)
+      : (ev.offsetMs >= prevOff || ev.offsetMs < curOff);
+    if (due) replayLoopEvent(ev);
+  });
 }
 let layoutMode = 'standard';
 let audioCtx, masterGain, analyser, compressor;
@@ -2098,6 +2152,7 @@ function triggerDrumHit(drumId, velocity=1, x=null, y=null) {
   const drum = DRUM_KIT.find(d => d.id === drumId);
   if (!drum) return;
   playDrumSound(drumId, velocity);
+  recordLoopHit('drum', drumId, velocity);
   drumHitStates[drumId] = performance.now();
 
   const padEl = document.getElementById('pad-' + drumId);
@@ -2158,6 +2213,7 @@ function triggerTamteHit(id, velocity=1, x=null, y=null) {
   const pad = TAMTE_KIT.find(d => d.id === id);
   if (!pad) return;
   playTamteSound(id, velocity);
+  recordLoopHit('tamte', id, velocity);
   tamteHitStates[id] = performance.now();
 
   const padEl = document.getElementById('pad-' + id);
@@ -3084,6 +3140,15 @@ function updatePitchBendFromHand(landmarks) {
   if (lbl) lbl.textContent = `${pitchBendSt >= 0 ? '+' : ''}${pitchBendSt.toFixed(1)}ST`;
 }
 
+function updateLooperFromHand(landmarks, now) {
+  const thumb = landmarks[4], pinky = landmarks[20];
+  if (!thumb || !pinky) return;
+  if (Math.hypot(thumb.x - pinky.x, thumb.y - pinky.y) < 0.045 && now - lastLoopGestureAt > 1400) {
+    lastLoopGestureAt = now;
+    cycleLooper();
+  }
+}
+
 function processHands(results) {
   if (!running || isCalibrating) return;
   const lms = results.multiHandLandmarks || [];
@@ -3123,7 +3188,10 @@ function processHands(results) {
     handsData.push({ landmarks, handLabel, score: hdns[i] ? hdns[i].score : 1 });
   });
 
-  if (handsData.length > 0) updatePitchBendFromHand(handsData[0].landmarks);
+  if (handsData.length > 0) {
+    updatePitchBendFromHand(handsData[0].landmarks);
+    updateLooperFromHand(handsData[0].landmarks, now);
+  }
 
   handsData.forEach(({ landmarks, handLabel }) => {
     handState[handLabel].missingSince = null;
@@ -3205,7 +3273,11 @@ function processPianoMultiFinger(landmarks, handLabel, W, H, now) {
 
 function firePianoKey(key, velocity, handLabel, x, y) {
   const vel = Math.min(1.5, Math.max(0.4, velocity));
-  getChordFrequencies(key.freq).forEach((f, idx) => playNote(f, 0.85, idx === 0 ? vel : vel * 0.72));
+  getChordFrequencies(key.freq).forEach((f, idx) => {
+    const v = idx === 0 ? vel : vel * 0.72;
+    playNote(f, 0.85, v);
+    recordLoopHit('piano', f, v);
+  });
   keyHitStates[key.id] = performance.now();
 
   arHitRipples.push({
@@ -3298,7 +3370,11 @@ function processXylophoneMultiFinger(landmarks, handLabel, W, H, now) {
 
     if (targetKey && isDownward) {
       if (fSt.armed && canFire(`xy_${targetKey.id}_${handLabel}_${fIdx}`)) {
-        getChordFrequencies(targetKey.freq).forEach((f, idx) => playXylophone(f, idx === 0 ? 1 : 0.72));
+        getChordFrequencies(targetKey.freq).forEach((f, idx) => {
+          const v = idx === 0 ? 1 : 0.72;
+          playXylophone(f, v);
+          recordLoopHit('xylo', f, v);
+        });
         keyHitStates[targetKey.id] = now;
         arHitRipples.push({ x: tipX, y: tipY, radius: 12, maxRadius: 60, color: '#FFFFFF', alpha: 1.0 });
         onHit(chordModeIdx > 0 ? `${targetKey.label} [${getChordMode().toUpperCase()}]` : targetKey.label, targetKey.id, 1);
@@ -3406,6 +3482,7 @@ function processPluck(landmarks, handLabel, W, H, now) {
     lastPluckTime[handLabel][str.id] = now;
     const vel = Math.min(1.5, Math.max(0.4, speed / 5.2));
     playPluckString(str.freq, vel, pluckMode);
+    recordLoopHit('pluck', str.freq, vel, pluckMode);
     pluckVibrations[str.id] = { amp: Math.min(14, vel * 9.5), startTime: now, freq: str.freq, pluckX: tipX };
     arHitRipples.push({ x: tipX, y: sy, radius: 8, maxRadius: 36, color: str.isRoot ? '#10B981' : '#C084FC', alpha: 0.95 });
     onHit(`PLUCK ${isIndian ? 'IN' : 'CN'} [${str.note}]`, str.id, vel);
@@ -3560,6 +3637,7 @@ function stopSystem() {
   running = false;
   paused = false;
   isCalibrating = false;
+  setLoopState('off', false);
   cameraRunId++;
   recordStartTime = 0;
   systemStarting = false;
@@ -3707,6 +3785,11 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     togglePitchBend();
   }
+  else if (e.code === 'KeyL' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT') {
+    e.preventDefault();
+    if (e.shiftKey) setLoopState('off', true);
+    else cycleLooper();
+  }
   else if (e.code === 'Slash' || (e.key === '?' && !e.ctrlKey && !e.metaKey)) {
     e.preventDefault();
     toggleShortcutsHint();
@@ -3770,6 +3853,41 @@ function togglePitchBend() {
   const btn = document.getElementById('header-bend-btn');
   if (btn) btn.setAttribute('aria-pressed', String(pitchBendEnabled));
   addLog(`[BEND] PITCH MOD: ${pitchBendEnabled ? 'ON (+/-2.0ST)' : 'OFF'}`, 'sys');
+}
+
+function setLoopState(next, clearEvents=false) {
+  if (clearEvents) loopEvents = [];
+  loopState = next;
+  if (loopTimer !== null) { clearInterval(loopTimer); loopTimer = null; }
+  const lbl = document.getElementById('lbl-loop');
+  const btn = document.getElementById('header-loop-btn');
+  if (next === 'off') {
+    if (lbl) { lbl.textContent = 'OFF'; lbl.style.color = ''; }
+    if (btn) btn.setAttribute('aria-pressed', 'false');
+    if (clearEvents) addLog('[LOOP] CLEARED', 'sys');
+    return;
+  }
+  const now = performance.now();
+  if (next === 'rec' && loopEvents.length === 0) {
+    loopOrigin = now;
+    loopLastTick = now;
+  } else if (!loopOrigin) {
+    loopOrigin = now;
+    loopLastTick = now;
+  } else {
+    loopLastTick = now;
+  }
+  if (btn) btn.setAttribute('aria-pressed', 'true');
+  loopTimer = setInterval(tickLooper, 20);
+  addLog(`[LOOP] ${next.toUpperCase()}`, 'sys');
+}
+
+function cycleLooper() {
+  const next = loopState === 'off' ? (loopEvents.length ? 'play' : 'rec')
+    : loopState === 'rec' ? 'play'
+    : loopState === 'play' ? 'overdub'
+    : 'off';
+  setLoopState(next, false);
 }
 
 let showGuide = false;
