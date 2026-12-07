@@ -631,6 +631,7 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       <div class="shortcut-row"><span>Cycle 1-Finger Chord Mode</span><span class="shortcut-key">M</span></div>
       <div class="shortcut-row"><span>Toggle Pitch Bend (Wrist Tilt)</span><span class="shortcut-key">N</span></div>
       <div class="shortcut-row"><span>Cycle 4-Bar Looper / Clear</span><span class="shortcut-key">L / SHIFT+L</span></div>
+      <div class="shortcut-row"><span>Toggle Low-Light Camera Boost</span><span class="shortcut-key">U</span></div>
       <div class="shortcut-row"><span>Toggle Shortcuts Dialog</span><span class="shortcut-key">?</span></div>
     </div>
   </div>
@@ -773,6 +774,7 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
 </div>
 
 <video id="webcam" playsinline autoplay muted></video>
+<input type="file" id="wav-pack-input" accept="audio/*" multiple hidden onchange="loadCustomWavPack(this.files)">
 
 <div id="app">
 
@@ -826,6 +828,12 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
       </div>
       <div class="h-cell" id="header-loop-btn" role="button" tabindex="0" onclick="cycleLooper()" style="cursor:pointer;" title="4-Bar Beat Looper [L] | Clear [Shift+L] | Pinch Thumb+Pinky" aria-pressed="false">
         <span style="color:var(--dim);">LOOP</span> <span class="h-val acc" id="lbl-loop">OFF</span>
+      </div>
+      <div class="h-cell" id="header-lux-btn" role="button" tabindex="0" onclick="toggleLowLight()" style="cursor:pointer;" title="Low-Light Webcam Boost Filter [U]" aria-pressed="false">
+        <span style="color:var(--dim);">LUX</span> <span class="h-val acc" id="lbl-lux">OFF</span>
+      </div>
+      <div class="h-cell" id="header-pack-btn" role="button" tabindex="0" onclick="handlePackButton(event)" style="cursor:pointer;" title="Load Custom WAV Pack | Shift+Click Reset">
+        <span style="color:var(--dim);">PACK</span> <span class="h-val acc" id="lbl-pack">STD</span>
       </div>
     </div>
   </div>
@@ -1135,6 +1143,8 @@ function tickLooper() {
   });
 }
 let layoutMode = 'standard';
+let lowLightBoost = false;
+let customDrumBuffers = {};
 let audioCtx, masterGain, analyser, compressor;
 let handsInstance;
 let sharedStream = null;
@@ -1501,7 +1511,53 @@ function playRide(velocity=1) {
   noise.onended = () => releaseVoice(entry);
 }
 
+function handlePackButton(e) {
+  if (e && e.shiftKey) {
+    customDrumBuffers = {};
+    const lbl = document.getElementById('lbl-pack');
+    if (lbl) lbl.textContent = 'STD';
+    addLog('[PACK] RESET TO PROCEDURAL SYNTH', 'sys');
+    return;
+  }
+  const input = document.getElementById('wav-pack-input');
+  if (input) input.click();
+}
+
+async function loadCustomWavPack(files) {
+  if (!files || !files.length) return;
+  if (!audioCtx) initAudio();
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  let loaded = 0;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    try {
+      const buf = await audioCtx.decodeAudioData(await f.arrayBuffer());
+      const name = f.name.toLowerCase();
+      const matched = DRUM_KIT.find(d => name.includes(d.id) || name.includes(d.label.toLowerCase().split(' ')[0]))
+        || DRUM_KIT[i % DRUM_KIT.length];
+      customDrumBuffers[matched.id] = buf;
+      loaded++;
+    } catch (err) {
+      addLog(`[PACK] SKIP ${f.name}: ${err.message}`, 'err');
+    }
+  }
+  const count = Object.keys(customDrumBuffers).length;
+  const lbl = document.getElementById('lbl-pack');
+  if (lbl) lbl.textContent = count ? `WAV(${count})` : 'STD';
+  addLog(`[PACK] LOADED ${loaded} SAMPLE(S)`, 'sys');
+}
+
 function playDrumSound(drumId, velocity=1) {
+  if (customDrumBuffers[drumId] && audioCtx) {
+    const t = audioCtx.currentTime;
+    const src = audioCtx.createBufferSource();
+    src.buffer = customDrumBuffers[drumId];
+    src.connect(mkG(Math.min(1.5, Math.max(0.25, velocity))));
+    const entry = claimVoice(() => { try { src.stop(); } catch (e) {} });
+    src.onended = () => releaseVoice(entry);
+    src.start(t);
+    return;
+  }
   if (drumId === 'bass') playKick(velocity);
   else if (drumId === 'snare') playSnare(velocity);
   else if (drumId === 'tom1') playTom(velocity, 'high');
@@ -2199,16 +2255,17 @@ function drawFrame(handResults) {
   ctx.scale(-1, 1);
   const video = document.getElementById('webcam');
   if (video.readyState >= 2) {
-    if (privacyMode) {
-      ctx.filter = 'blur(10px) saturate(0.75)';
-    }
+    const f = [];
+    if (privacyMode) f.push('blur(10px) saturate(0.75)');
+    if (lowLightBoost) f.push('brightness(1.55) contrast(1.25)');
+    ctx.filter = f.length ? f.join(' ') : 'none';
     ctx.drawImage(video, 0, 0, W, H);
     ctx.filter = 'none';
   }
   ctx.restore();
 
   // Dark cyber vignette overlay
-  ctx.fillStyle = currentInst === 'drums' ? 'rgba(5, 7, 10, 0.22)' : 'rgba(5, 7, 10, 0.28)';
+  ctx.fillStyle = lowLightBoost ? 'rgba(5, 7, 10, 0.08)' : (currentInst === 'drums' ? 'rgba(5, 7, 10, 0.22)' : 'rgba(5, 7, 10, 0.28)');
   ctx.fillRect(0, 0, W, H);
 
   // 1b. Google ARCore Comfort Zone Boundary Ticks (Active 80% Stage Zone)
@@ -3551,6 +3608,9 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (e.shiftKey) setLoopState('off', true);
     else cycleLooper();
+  } else if (notInput && e.code === 'KeyU') {
+    e.preventDefault();
+    toggleLowLight();
   } else if (e.code === 'Slash' || (e.key === '?' && !e.ctrlKey && !e.metaKey)) {
     e.preventDefault();
     toggleShortcutsHint();
@@ -3604,6 +3664,15 @@ function togglePitchBend() {
   const btn = document.getElementById('header-bend-btn');
   if (btn) btn.setAttribute('aria-pressed', String(pitchBendEnabled));
   addLog(`[BEND] PITCH MOD: ${pitchBendEnabled ? 'ON (+/-2.0ST)' : 'OFF'}`, 'sys');
+}
+
+function toggleLowLight() {
+  lowLightBoost = !lowLightBoost;
+  const lbl = document.getElementById('lbl-lux');
+  if (lbl) lbl.textContent = lowLightBoost ? 'BOOST' : 'OFF';
+  const btn = document.getElementById('header-lux-btn');
+  if (btn) btn.setAttribute('aria-pressed', String(lowLightBoost));
+  addLog(`[LUX] LOW-LIGHT BOOST: ${lowLightBoost ? 'ON' : 'OFF'}`, 'sys');
 }
 
 function setLoopState(next, clearEvents=false) {
