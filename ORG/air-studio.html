@@ -1090,7 +1090,6 @@ const PLUCK_STRINGS = {
 let pluckMode = 'chinese';
 let pluckVibrations = {};
 let lastPluckTime = { right: {}, left: {} };
-let lastIndexTip = { right: null, left: null };
 
 let selectedInst = null;
 let privacyMode = false;
@@ -2954,11 +2953,11 @@ function markHandMissing(handLabel) {
   if (st.missingSince === null) st.missingSince = now;
   if (now - st.missingSince > HAND_GRACE_MS) {
     st.armed = true;
-    lastIndexTip[handLabel] = null;
     FINGER_LANDMARKS.forEach(f => {
       if (multiFingerState[handLabel][f]) {
         multiFingerState[handLabel][f].armed = true;
         multiFingerState[handLabel][f].targetId = null;
+        multiFingerState[handLabel][f].prevY = null;
       }
     });
   }
