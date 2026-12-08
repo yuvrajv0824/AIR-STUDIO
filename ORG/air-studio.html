@@ -2177,6 +2177,8 @@ function buildPluckDeck() {
     row.id = 'str-' + str.id;
     row.setAttribute('aria-label', `Pluck ${str.note}`);
     row.onclick = () => {
+      if (!audioCtx) initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
       playPluckString(str.freq, 1.0, pluckMode);
       pluckVibrations[str.id] = { amp: 14, startTime: performance.now(), freq: str.freq, pluckX: 0 };
       onHit(`PLUCK ${isIndian ? 'IN' : 'CN'} [${str.note}]`, str.id, 1);
@@ -3213,6 +3215,8 @@ function processXylophoneMultiFinger(landmarks, handLabel, W, H, now) {
   const xyloSet = getXylophoneSet();
   const barW = keyboardW / xyloSet.length;
   const fStateMap = multiFingerState[handLabel];
+  const wrist = landmarks[0], mcp = landmarks[9];
+  const reArm = Math.max(45, Math.hypot((mcp.x - wrist.x) * W, (mcp.y - wrist.y) * H)) * 0.06;
   const velThreshold = Math.max(3.2, gestureThreshold * H * 0.13);
 
   FINGER_LANDMARKS.forEach(fIdx => {
@@ -3247,7 +3251,7 @@ function processXylophoneMultiFinger(landmarks, handLabel, W, H, now) {
         fSt.armed = false;
         fSt.targetId = targetKey.id;
       }
-    } else if (!isDownward || deltaY < -2) {
+    } else if (deltaY < -reArm || tipY < topY - 6) {
       fSt.armed = true;
       fSt.targetId = null;
     }
@@ -3320,38 +3324,41 @@ function processTamteMultiFinger(landmarks, handLabel, W, H, now) {
 }
 
 function processPluck(landmarks, handLabel, W, H, now) {
-  const tipLm = landmarks[8];
-  if (!tipLm) return;
-  const tipX = (1 - tipLm.x) * W;
-  const tipY = tipLm.y * H;
-  const prev = lastIndexTip[handLabel];
-  lastIndexTip[handLabel] = { x: tipX, y: tipY };
-  if (!prev) return;
-
   const x1 = W * 0.08, x2 = W * 0.92;
-  if (tipX < x1 || tipX > x2) return;
-
   const topY = H * 0.32, bottomY = H * 0.88;
   const strings = PLUCK_STRINGS[pluckMode];
   const stepY = (bottomY - topY) / (strings.length - 1);
-  const speed = Math.abs(tipY - prev.y);
-  if (speed <= 2.0) return;
-
   const isIndian = pluckMode === 'indian';
-  strings.forEach((str, i) => {
-    const sy = topY + i * stepY;
-    const crossed = (prev.y <= sy && tipY >= sy) || (prev.y >= sy && tipY <= sy);
-    if (!crossed) return;
-    const lastHit = lastPluckTime[handLabel][str.id] || 0;
-    if (now - lastHit <= 60) return;
+  const fStateMap = multiFingerState[handLabel];
 
-    lastPluckTime[handLabel][str.id] = now;
-    const vel = Math.min(1.5, Math.max(0.4, speed / 5.2));
-    playPluckString(str.freq, vel, pluckMode);
-    recordLoopHit('pluck', str.freq, vel, pluckMode);
-    pluckVibrations[str.id] = { amp: Math.min(14, vel * 9.5), startTime: now, freq: str.freq, pluckX: tipX };
-    arHitRipples.push({ x: tipX, y: sy, radius: 8, maxRadius: 36, color: str.isRoot ? '#10B981' : '#C084FC', alpha: 0.95 });
-    onHit(`PLUCK ${isIndian ? 'IN' : 'CN'} [${str.note}]`, str.id, vel);
+  [8, 12].forEach(fIdx => {
+    const tipLm = landmarks[fIdx];
+    if (!tipLm) return;
+    const tipX = (1 - tipLm.x) * W;
+    const tipY = tipLm.y * H;
+    const fSt = fStateMap[fIdx];
+    const prevY = fSt.prevY;
+    fSt.prevY = tipY;
+    if (prevY === null || tipX < x1 || tipX > x2) return;
+
+    const speed = Math.abs(tipY - prevY);
+    if (speed <= 1.0) return;
+
+    strings.forEach((str, i) => {
+      const sy = topY + i * stepY;
+      const crossed = (prevY <= sy && tipY >= sy) || (prevY >= sy && tipY <= sy);
+      if (!crossed) return;
+      const lastHit = lastPluckTime[handLabel][str.id] || 0;
+      if (now - lastHit <= 60) return;
+
+      lastPluckTime[handLabel][str.id] = now;
+      const vel = Math.min(1.5, Math.max(0.4, speed / 4.8));
+      playPluckString(str.freq, vel, pluckMode);
+      recordLoopHit('pluck', str.freq, vel, pluckMode);
+      pluckVibrations[str.id] = { amp: Math.min(14, vel * 9.5), startTime: now, freq: str.freq, pluckX: tipX };
+      arHitRipples.push({ x: tipX, y: sy, radius: 8, maxRadius: 36, color: str.isRoot ? '#10B981' : '#C084FC', alpha: 0.95 });
+      onHit(`PLUCK ${isIndian ? 'IN' : 'CN'} [${str.note}]`, str.id, vel);
+    });
   });
 }
 
@@ -3665,29 +3672,6 @@ function togglePopup(id, force) {
 const toggleShortcutsHint = (f) => togglePopup('shortcuts-modal', f);
 const toggleGuideModal = (f) => togglePopup('m-guide', f);
 const toggleDevModal = (f) => togglePopup('dev-info-modal', f);
-
-function runHardwareTest() {
-  const out = document.getElementById('dev-test-status');
-  const btn = document.getElementById('dev-test-btn');
-  if (!out || !btn) return;
-  btn.disabled = true;
-  out.textContent = 'TESTING 16 FRAMES + DSP...';
-  if (!audioCtx) initAudio();
-  let frames = 0, t0 = performance.now();
-  const step = () => {
-    if (++frames < 16) return requestAnimationFrame(step);
-    const fps = Math.round(16000 / Math.max(1, performance.now() - t0));
-    const lat = audioCtx ? ((audioCtx.baseLatency || 0.01) * 1000).toFixed(1) : '--';
-    const sr = audioCtx ? (audioCtx.sampleRate / 1000).toFixed(1) + 'kHz' : '--';
-    const track = sharedStream && sharedStream.getVideoTracks()[0];
-    const cam = track ? `${track.getSettings().width || 640}x${track.getSettings().height || 480}` : 'STANDBY';
-    const summary = `${fps}FPS · ${sr} (${lat}ms) · CAM ${cam}`;
-    out.textContent = summary;
-    btn.disabled = false;
-    addLog('[TEST RUN] ' + summary, 'sys');
-  };
-  requestAnimationFrame(step);
-}
 
 function runHardwareTest() {
   const el = document.getElementById('dev-test-status');
