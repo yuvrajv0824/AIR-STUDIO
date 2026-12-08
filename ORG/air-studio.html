@@ -1559,6 +1559,13 @@ async function loadCustomWavPack(files) {
   addLog(`[PACK] LOADED ${loaded} SAMPLE(S)`, 'sys');
 }
 
+const DRUM_SYNTHS = {
+  bass: playKick, snare: playSnare,
+  tom1: v => playTom(v, 'high'), tom2: v => playTom(v, 'mid'), floor_tom: v => playTom(v, 'floor'),
+  closed_hat: v => playHiHat(v, false), open_hat: v => playHiHat(v, true),
+  crash: playCrash, splash: playSplash, ride: playRide
+};
+
 function playDrumSound(drumId, velocity=1) {
   if (customDrumBuffers[drumId] && audioCtx) {
     const t = audioCtx.currentTime;
@@ -1570,16 +1577,7 @@ function playDrumSound(drumId, velocity=1) {
     src.start(t);
     return;
   }
-  if (drumId === 'bass') playKick(velocity);
-  else if (drumId === 'snare') playSnare(velocity);
-  else if (drumId === 'tom1') playTom(velocity, 'high');
-  else if (drumId === 'tom2') playTom(velocity, 'mid');
-  else if (drumId === 'floor_tom') playTom(velocity, 'floor');
-  else if (drumId === 'closed_hat') playHiHat(velocity, false);
-  else if (drumId === 'open_hat') playHiHat(velocity, true);
-  else if (drumId === 'crash') playCrash(velocity);
-  else if (drumId === 'splash') playSplash(velocity);
-  else if (drumId === 'ride') playRide(velocity);
+  if (DRUM_SYNTHS[drumId]) DRUM_SYNTHS[drumId](velocity);
 }
 
 // RICH ACOUSTIC / ELECTRIC PIANO SYNTHESIS
@@ -2311,17 +2309,8 @@ function drawFrame(handResults) {
   ctx.restore();
 
   // 2. Draw Interactive AR Instrument Overlay (Bottom 60-70% of Stage)
-  if (currentInst === 'piano') {
-    drawARPianoOverlay(ctx, W, H);
-  } else if (currentInst === 'drums') {
-    drawARDrumsOverlay(ctx, W, H);
-  } else if (currentInst === 'xylophone') {
-    drawARXylophoneOverlay(ctx, W, H);
-  } else if (currentInst === 'tamte') {
-    drawARTamteOverlay(ctx, W, H);
-  } else if (currentInst === 'pluck') {
-    drawARPluckOverlay(ctx, W, H);
-  }
+  const drawOverlay = { piano: drawARPianoOverlay, drums: drawARDrumsOverlay, xylophone: drawARXylophoneOverlay, tamte: drawARTamteOverlay, pluck: drawARPluckOverlay }[currentInst];
+  if (drawOverlay) drawOverlay(ctx, W, H);
 
   // 3. Draw AR Hit Ripples
   drawARRipples(ctx);
@@ -3064,17 +3053,8 @@ function processHands(results) {
     handState[handLabel].missingSince = null;
     handState[handLabel].depth = landmarks[8].z;
 
-    if (currentInst === 'piano') {
-      processPianoMultiFinger(landmarks, handLabel, W, H, now);
-    } else if (currentInst === 'drums') {
-      processDrumsMultiFinger(landmarks, handLabel, W, H, now);
-    } else if (currentInst === 'xylophone') {
-      processXylophoneMultiFinger(landmarks, handLabel, W, H, now);
-    } else if (currentInst === 'tamte') {
-      processTamteMultiFinger(landmarks, handLabel, W, H, now);
-    } else if (currentInst === 'pluck') {
-      processPluck(landmarks, handLabel, W, H, now);
-    }
+    const proc = { piano: processPianoMultiFinger, drums: processDrumsMultiFinger, xylophone: processXylophoneMultiFinger, tamte: processTamteMultiFinger, pluck: processPluck }[currentInst];
+    if (proc) proc(landmarks, handLabel, W, H, now);
   });
 }
 
