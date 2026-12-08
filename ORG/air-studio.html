@@ -239,24 +239,32 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
 
 #pad-grid[data-layout="mini"] .pad-label { font-size:7px; }
 
-#piano-keys { display:flex; flex-shrink:0; position:relative; background:rgba(10,10,10,0.84); padding:0; height:150px; border:1px solid rgba(255,255,255,0.06); box-shadow:inset 0 0 30px rgba(0,0,0,0.35); }
+#piano-keys { display:flex; flex-shrink:0; position:relative; background:rgba(10,10,10,0.84); padding:0; height:150px; border:1px solid rgba(255,255,255,0.06); box-shadow:inset 0 0 30px rgba(0,0,0,0.35); overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track); }
 #piano-keys.gone { display:none; }
-#piano-keys.xylo-mode { background:rgba(12,12,12,0.9); height:auto; gap:3px; padding:8px; }
+#piano-keys.xylo-mode { background:rgba(12,12,12,0.9); height:128px; align-items:flex-end; gap:4px; padding:8px; }
+.pk-track { position:relative; display:flex; flex:1 0 auto; min-width:100%; height:100%; }
 
-.pk { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding-bottom:10px; gap:2px; transition:transform 0.08s cubic-bezier(0.05, 0.7, 0.1, 1.0), background 0.08s, box-shadow 0.08s; }
-.pk.white { background:linear-gradient(180deg, #f9f9f5, #dcdcd4); border:1px solid #999; border-radius:0 0 5px 5px; z-index:1; box-shadow:inset 0 -6px 12px -6px rgba(0,0,0,0.3), 0 0 0 1px rgba(0,0,0,0.15); }
-.pk.white .pk-nm { color:#333; font-weight:700; font-size:8.5px; }
+.pk { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding-bottom:10px; gap:2px; cursor:pointer; transition:transform 0.08s cubic-bezier(0.05, 0.7, 0.1, 1.0), background 0.08s, box-shadow 0.08s; }
+.pk.white { flex:1 0 28px; background:linear-gradient(180deg, #f9f9f5, #dcdcd4); border:1px solid #999; border-radius:0 0 5px 5px; z-index:1; box-shadow:inset 0 -6px 12px -6px rgba(0,0,0,0.3), 0 0 0 1px rgba(0,0,0,0.15); }
+.pk.white .pk-nm { color:#333; font-weight:700; font-size:8px; }
 .pk.white.lit { transform:translateY(1.5px); background:linear-gradient(180deg, var(--acc), #E0AAFF); box-shadow:0 0 14px rgba(192,132,252,0.6), 0 0 0 1px rgba(0,0,0,0.2); }
 .pk.white.lit .pk-nm { color:#000; font-weight:700; }
 
-.pk.black { position:absolute; flex:none; width:7.5%; height:65%; top:0; background:linear-gradient(180deg, #353535, #0a0a0a); border:1px solid #000; border-radius:0 0 4px 4px; z-index:2; box-shadow:0 5px 10px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.04); justify-content:flex-end; padding-bottom:7px; }
-.pk.black .pk-nm { color:#888; font-size:8px; }
+.pk.black { position:absolute; flex:none; width:7.5%; height:62%; top:0; background:linear-gradient(180deg, #353535, #0a0a0a); border:1px solid #000; border-radius:0 0 4px 4px; z-index:2; box-shadow:0 5px 10px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.04); justify-content:flex-end; padding-bottom:7px; }
+.pk.black .pk-nm { color:#AAA; font-size:7px; }
 .pk.black.lit { transform:translateY(1.5px); background:linear-gradient(180deg, var(--acc), #7B2CBF); box-shadow:0 0 14px rgba(192,132,252,0.8), 0 0 0 1px rgba(0,0,0,0.2); }
 .pk.black.lit .pk-nm { color:#000; font-weight:700; }
 
-.pk.xylo { position:relative; flex:1; height:88px; border-radius:6px; display:flex; align-items:flex-end; justify-content:center; padding-bottom:10px; border:none; box-shadow:inset 0 3px 0 rgba(255,255,255,0.22), inset 0 -3px 0 rgba(0,0,0,0.35); transition:transform 0.08s cubic-bezier(0.05, 0.7, 0.1, 1.0), filter 0.08s; }
-.pk.xylo .pk-nm { color:rgba(0,0,0,0.72); font-weight:800; }
+.pk.xylo { position:relative; flex:1 0 24px; border-radius:5px; display:flex; align-items:flex-end; justify-content:center; padding-bottom:8px; border:none; box-shadow:inset 0 3px 0 rgba(255,255,255,0.22), inset 0 -3px 0 rgba(0,0,0,0.35); transition:transform 0.08s cubic-bezier(0.05, 0.7, 0.1, 1.0), filter 0.08s; }
+.pk.xylo .pk-nm { color:rgba(0,0,0,0.8); font-weight:800; font-size:8px; }
 .pk.xylo.lit { transform:translateY(2px); filter:brightness(1.35); box-shadow:0 0 16px 3px rgba(192,132,252,0.6); }
+.xylo-0 { background:linear-gradient(180deg, #ef4444, #b91c1c); }
+.xylo-1 { background:linear-gradient(180deg, #f97316, #c2410c); }
+.xylo-2 { background:linear-gradient(180deg, #eab308, #a16207); }
+.xylo-3 { background:linear-gradient(180deg, #22c55e, #15803d); }
+.xylo-4 { background:linear-gradient(180deg, #06b6d4, #0e7490); }
+.xylo-5 { background:linear-gradient(180deg, #3b82f6, #1d4ed8); }
+.xylo-6 { background:linear-gradient(180deg, #a855f7, #7e22ce); }
 
 #wf-wrap { padding:10px 14px; border-bottom:1px solid var(--border); flex-shrink:0; }
 #wf-canvas { width:100%; height:48px; display:block; background:#0B0914; border:1px solid var(--border); border-radius:3px; }
@@ -702,6 +710,11 @@ input[type=range]#sens::-webkit-slider-thumb:hover { background:var(--acc); box-
         <span class="dev-spec-key">SPEC PROTOCOL:</span>
         <span class="dev-spec-val">Ponytail Protocol &middot; Google Modern Web Guidance</span>
       </div>
+      <div class="dev-spec-row" id="dev-test-row">
+        <span class="dev-spec-key">HW DIAGNOSTIC:</span>
+        <span class="dev-spec-val" id="dev-test-status">READY &middot; CLICK RUN TEST</span>
+      </div>
+      <button type="button" class="mbtn" id="dev-test-btn" onclick="runHardwareTest()" style="padding:9px;font-size:13px;letter-spacing:2px;">RUN HARDWARE &amp; DSP TEST</button>
     </div>
   </div>
 </div>
@@ -2079,12 +2092,16 @@ function buildPianoKeys() {
   pk.innerHTML = '';
   const keys = getPianoSet();
   const whites = keys.filter(k => k.color === 'white');
+  const track = document.createElement('div');
+  track.className = 'pk-track';
+  track.style.minWidth = `${whites.length * 28}px`;
   whites.forEach(k => {
     const d = document.createElement('div');
     d.className = 'pk white';
     d.id = 'pk-' + k.id;
     d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
-    pk.appendChild(d);
+    d.onclick = () => firePianoKey(k, 1, 'right', window.innerWidth * 0.5, window.innerHeight * 0.7);
+    track.appendChild(d);
   });
   const blackW = (100 / whites.length) * 0.60;
   keys.filter(k => k.color === 'black').forEach(k => {
@@ -2096,8 +2113,10 @@ function buildPianoKeys() {
     d.style.width = `${blackW}%`;
     d.style.left = `calc(${leftPct}% - ${blackW / 2}%)`;
     d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
-    pk.appendChild(d);
+    d.onclick = (e) => { e.stopPropagation(); firePianoKey(k, 1, 'right', window.innerWidth * 0.5, window.innerHeight * 0.7); };
+    track.appendChild(d);
   });
+  pk.appendChild(track);
 }
 
 function buildXylophoneKeys() {
@@ -2110,7 +2129,17 @@ function buildXylophoneKeys() {
     const d = document.createElement('div');
     d.className = `pk xylo xylo-${i % 7}`;
     d.id = 'pk-' + k.id;
+    d.style.height = `${Math.max(66, 100 - i * 3.5)}%`;
     d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
+    d.onclick = () => {
+      getChordFrequencies(k.freq).forEach((f, idx) => {
+        const v = idx === 0 ? 1 : 0.72;
+        playXylophone(f, v);
+        recordLoopHit('xylo', f, v);
+      });
+      keyHitStates[k.id] = performance.now();
+      onHit(chordModeIdx > 0 ? `${k.label} [${getChordMode().toUpperCase()}]` : k.label, k.id, 1);
+    };
     pk.appendChild(d);
   });
 }
@@ -3636,6 +3665,51 @@ function togglePopup(id, force) {
 const toggleShortcutsHint = (f) => togglePopup('shortcuts-modal', f);
 const toggleGuideModal = (f) => togglePopup('m-guide', f);
 const toggleDevModal = (f) => togglePopup('dev-info-modal', f);
+
+function runHardwareTest() {
+  const out = document.getElementById('dev-test-status');
+  const btn = document.getElementById('dev-test-btn');
+  if (!out || !btn) return;
+  btn.disabled = true;
+  out.textContent = 'TESTING 16 FRAMES + DSP...';
+  if (!audioCtx) initAudio();
+  let frames = 0, t0 = performance.now();
+  const step = () => {
+    if (++frames < 16) return requestAnimationFrame(step);
+    const fps = Math.round(16000 / Math.max(1, performance.now() - t0));
+    const lat = audioCtx ? ((audioCtx.baseLatency || 0.01) * 1000).toFixed(1) : '--';
+    const sr = audioCtx ? (audioCtx.sampleRate / 1000).toFixed(1) + 'kHz' : '--';
+    const track = sharedStream && sharedStream.getVideoTracks()[0];
+    const cam = track ? `${track.getSettings().width || 640}x${track.getSettings().height || 480}` : 'STANDBY';
+    const summary = `${fps}FPS · ${sr} (${lat}ms) · CAM ${cam}`;
+    out.textContent = summary;
+    btn.disabled = false;
+    addLog('[TEST RUN] ' + summary, 'sys');
+  };
+  requestAnimationFrame(step);
+}
+
+function runHardwareTest() {
+  const el = document.getElementById('dev-test-status');
+  const btn = document.getElementById('dev-test-btn');
+  if (!el || !btn) return;
+  btn.disabled = true;
+  el.textContent = 'SAMPLING RAF + AUDIO DSP...';
+  if (!audioCtx) initAudio();
+  let frames = 0, t0 = performance.now();
+  const step = () => {
+    if (++frames < 15) { requestAnimationFrame(step); return; }
+    const fps = Math.round(15000 / Math.max(1, performance.now() - t0));
+    const lat = Math.round(((audioCtx.baseLatency || 0) + (audioCtx.outputLatency || 0)) * 1000);
+    const camTrack = sharedStream && sharedStream.getVideoTracks()[0];
+    const cam = camTrack ? `${camTrack.getSettings().width || 640}x${camTrack.getSettings().height || 480}` : 'STANDBY';
+    const summary = `${fps}FPS | ${(audioCtx.sampleRate / 1000).toFixed(1)}kHz (${lat}ms) | CAM: ${cam}`;
+    el.textContent = summary;
+    btn.disabled = false;
+    addLog(`[TEST RUN] ${summary}`, 'sys');
+  };
+  requestAnimationFrame(step);
+}
 
 function toggleOctaveRange() {
   extendedKeys = !extendedKeys;
