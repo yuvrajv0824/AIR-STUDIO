@@ -3549,76 +3549,68 @@ document.addEventListener('click', () => {
 }, { once: false });
 
 // KEYBOARD SHORTCUTS
+const DRUM_KEY_MAP = {
+  KeyQ: 'crash', KeyW: 'splash', KeyE: 'ride',
+  KeyA: 'tom1',  KeyS: 'tom2',   KeyD: 'snare',
+  KeyZ: 'closed_hat', KeyC: 'open_hat', KeyX: 'floor_tom', KeyB: 'bass'
+};
+const PIANO_KEY_MAP = {
+  Digit1: 'C4', Digit2: 'D4', Digit3: 'E4', Digit4: 'F4',
+  Digit5: 'G4', Digit6: 'A4', Digit7: 'B4', Digit8: 'C5'
+};
+const RIG_KEY_MAP = { KeyD: 'drums', KeyX: 'xylophone', KeyT: 'tamte', KeyV: 'pluck' };
+const STUDIO_KEY_ACTIONS = {
+  KeyG: toggleGuideModal,
+  KeyO: toggleOctaveRange,
+  KeyM: toggleChordMode,
+  KeyN: togglePitchBend
+};
+
 document.addEventListener('keydown', (e) => {
   const active = document.activeElement;
-  if ((e.key === 'Enter' || e.code === 'Space') && active && active.matches('[role="button"][tabindex="0"]')) {
+  if ((e.key === 'Enter' || e.code === 'Space') && active?.matches('[role="button"][tabindex="0"]')) {
     e.preventDefault();
     active.click();
     return;
   }
 
   if (e.code === 'Space') {
-    if (active && active.matches('button, input, a')) return;
+    if (active?.matches('button, input, a')) return;
     e.preventDefault();
-    if (running && !paused) togglePause();
-    else if (!running) launchSystem();
+    if (!running) launchSystem();
     else togglePause();
     return;
   }
-  
-  if (running && currentInst === 'drums' && !e.ctrlKey && !e.altKey && !e.metaKey) {
-    const drumKeys = {
-      'KeyQ': 'crash', 'KeyW': 'splash', 'KeyE': 'ride',
-      'KeyA': 'tom1',  'KeyS': 'tom2',   'KeyD': 'snare',
-      'KeyZ': 'closed_hat', 'KeyC': 'open_hat', 'KeyX': 'floor_tom', 'KeyB': 'bass'
-    };
-    if (drumKeys[e.code]) {
+
+  if (running && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    if (currentInst === 'drums' && DRUM_KEY_MAP[e.code]) {
       e.preventDefault();
-      triggerDrumHit(drumKeys[e.code], 1);
+      triggerDrumHit(DRUM_KEY_MAP[e.code], 1);
       return;
     }
-  }
-
-  if (running && currentInst === 'piano' && !e.ctrlKey && !e.altKey && !e.metaKey) {
-    const pianoKeyMap = {
-      'Digit1': 'C4', 'Digit2': 'D4', 'Digit3': 'E4', 'Digit4': 'F4',
-      'Digit5': 'G4', 'Digit6': 'A4', 'Digit7': 'B4', 'Digit8': 'C5'
-    };
-    if (pianoKeyMap[e.code]) {
+    if (currentInst === 'piano' && PIANO_KEY_MAP[e.code]) {
       e.preventDefault();
-      const k = PIANO.find(item => item.id === pianoKeyMap[e.code]);
+      const k = PIANO.find(item => item.id === PIANO_KEY_MAP[e.code]);
       if (k) firePianoKey(k, 1, 'right', window.innerWidth * 0.5, window.innerHeight * 0.7);
       return;
     }
   }
 
   const notInput = !e.ctrlKey && !e.metaKey && (!active || active.tagName !== 'INPUT');
-  const rigMap = { KeyD: 'drums', KeyX: 'xylophone', KeyT: 'tamte', KeyV: 'pluck' };
 
-  if (e.code === 'KeyP' && !e.shiftKey && running) {
+  if (e.code === 'KeyP' && running) {
     e.preventDefault();
-    togglePause();
-  } else if (e.code === 'KeyP' && e.shiftKey && running) {
+    if (e.shiftKey) switchInstrument('piano');
+    else togglePause();
+  } else if (running && RIG_KEY_MAP[e.code]) {
     e.preventDefault();
-    switchInstrument('piano');
-  } else if (running && rigMap[e.code]) {
-    e.preventDefault();
-    switchInstrument(rigMap[e.code]);
+    switchInstrument(RIG_KEY_MAP[e.code]);
   } else if (e.code === 'KeyF') {
     e.preventDefault();
     document.getElementById('app').requestFullscreen();
-  } else if (notInput && e.code === 'KeyG') {
+  } else if (notInput && STUDIO_KEY_ACTIONS[e.code]) {
     e.preventDefault();
-    toggleGuideModal();
-  } else if (notInput && e.code === 'KeyO') {
-    e.preventDefault();
-    toggleOctaveRange();
-  } else if (notInput && e.code === 'KeyM') {
-    e.preventDefault();
-    toggleChordMode();
-  } else if (notInput && e.code === 'KeyN') {
-    e.preventDefault();
-    togglePitchBend();
+    STUDIO_KEY_ACTIONS[e.code]();
   } else if (notInput && e.code === 'KeyL') {
     e.preventDefault();
     if (e.shiftKey) setLoopState('off', true);
