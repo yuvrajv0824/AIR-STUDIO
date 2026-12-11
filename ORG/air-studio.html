@@ -1115,14 +1115,18 @@ function recordLoopHit(type, arg, vel=1, mode='') {
   loopEvents.push({ offsetMs: (performance.now() - loopOrigin) % LOOP_LEN_MS, type, arg, vel, mode });
 }
 
+const LOOP_REPLAY_MAP = {
+  drum: ev => triggerDrumHit(ev.arg, ev.vel),
+  tamte: ev => triggerTamteHit(ev.arg, ev.vel),
+  piano: ev => playNote(ev.arg, 0.85, ev.vel),
+  xylo: ev => playXylophone(ev.arg, ev.vel),
+  pluck: ev => playPluckString(ev.arg, ev.vel, ev.mode)
+};
+
 function replayLoopEvent(ev) {
   isReplayingLoop = true;
   try {
-    if (ev.type === 'drum') triggerDrumHit(ev.arg, ev.vel);
-    else if (ev.type === 'tamte') triggerTamteHit(ev.arg, ev.vel);
-    else if (ev.type === 'piano') playNote(ev.arg, 0.85, ev.vel);
-    else if (ev.type === 'xylo') playXylophone(ev.arg, ev.vel);
-    else if (ev.type === 'pluck') playPluckString(ev.arg, ev.vel, ev.mode);
+    LOOP_REPLAY_MAP[ev.type]?.(ev);
   } finally {
     isReplayingLoop = false;
   }
@@ -1350,13 +1354,13 @@ function playSnare(velocity=1) {
   src.onended = () => releaseVoice(entry);
 }
 
+const TOM_PITCH_CFG = { high: [230, 110, 0.36], mid: [175, 85, 0.40], floor: [115, 52, 0.50] };
+
 function playTom(velocity=1, pitch='high') {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
   const vol = Math.min(1.4, Math.max(0.3, velocity * 1.25));
-  let startF = 230, endF = 110, dur = 0.36;
-  if (pitch === 'mid') { startF = 175; endF = 85; dur = 0.40; }
-  else if (pitch === 'floor') { startF = 115; endF = 52; dur = 0.50; }
+  const [startF, endF, dur] = TOM_PITCH_CFG[pitch] || TOM_PITCH_CFG.high;
 
   const g = mkG(vol);
   const o = audioCtx.createOscillator();
@@ -1902,48 +1906,34 @@ function buildUI() {
     layoutBtn.classList.toggle('active', layoutMode === 'mini');
   }
 
-  if (currentInst === 'drums') {
-    document.getElementById('right-title').textContent = '// 10-PIECE ULTRA DRUM KIT';
-    document.getElementById('inst-overlay').textContent = 'DRUMS ULTRA';
-    document.getElementById('f-inst').textContent = 'DRUMS';
-    const drumGrid = document.getElementById('pad-grid');
-    drumGrid.classList.remove('gone');
-    drumGrid.dataset.layout = layoutMode === 'mini' ? 'mini' : 'standard';
-    drumGrid.classList.toggle('mini', layoutMode === 'mini');
-    document.getElementById('piano-keys').classList.add('gone');
-    buildDrumPads();
-  } else if (currentInst === 'piano') {
-    document.getElementById('right-title').textContent = '// CHROMATIC PIANO';
-    document.getElementById('inst-overlay').textContent = 'PIANO';
-    document.getElementById('f-inst').textContent = 'PIANO';
-    document.getElementById('pad-grid').classList.add('gone');
-    document.getElementById('piano-keys').classList.remove('gone');
-    document.getElementById('piano-keys').classList.toggle('mini', layoutMode === 'mini');
-    buildPianoKeys();
-  } else if (currentInst === 'xylophone') {
-    document.getElementById('right-title').textContent = '// XYLOPHONE';
-    document.getElementById('inst-overlay').textContent = 'XYLOPHONE';
-    document.getElementById('f-inst').textContent = 'XYLOPHONE';
-    document.getElementById('pad-grid').classList.add('gone');
-    document.getElementById('piano-keys').classList.remove('gone');
-    document.getElementById('piano-keys').classList.toggle('mini', layoutMode === 'mini');
-    buildXylophoneKeys();
-  } else if (currentInst === 'tamte') {
-    document.getElementById('right-title').textContent = 'TAMTE & DOLLU (FOLK PERCUSSION)';
-    document.getElementById('inst-overlay').textContent = 'TAMTE';
-    document.getElementById('f-inst').textContent = 'TAMTE & DOLLU';
-    document.getElementById('pad-grid').classList.remove('gone');
-    document.getElementById('piano-keys').classList.add('gone');
-    buildTamtePads();
-  } else if (currentInst === 'pluck') {
-    const isIndian = pluckMode === 'indian';
-    document.getElementById('right-title').textContent = isIndian ? '// PLUCKED STRINGS - INDIAN' : '// PLUCKED STRINGS - CHINESE';
-    document.getElementById('inst-overlay').textContent = isIndian ? 'PLUCK: IN' : 'PLUCK: CN';
-    document.getElementById('f-inst').textContent = isIndian ? 'PLUCK: IN' : 'PLUCK: CN';
-    document.getElementById('pad-grid').classList.add('gone');
-    const pk = document.getElementById('piano-keys');
-    pk.classList.remove('gone', 'xylo-mode', 'mini');
-    buildPluckDeck();
+  const padGrid = document.getElementById('pad-grid');
+  const pianoKeys = document.getElementById('piano-keys');
+  const isMini = layoutMode === 'mini';
+  const isIndian = pluckMode === 'indian';
+  const cfg = {
+    drums:     { title: '// 10-PIECE ULTRA DRUM KIT', overlay: 'DRUMS ULTRA', f: 'DRUMS', usePad: true,  build: buildDrumPads },
+    piano:     { title: '// CHROMATIC PIANO',         overlay: 'PIANO',       f: 'PIANO', usePad: false, build: buildPianoKeys },
+    xylophone: { title: '// XYLOPHONE',               overlay: 'XYLOPHONE',   f: 'XYLOPHONE', usePad: false, build: buildXylophoneKeys },
+    tamte:     { title: 'TAMTE & DOLLU (FOLK PERCUSSION)', overlay: 'TAMTE',  f: 'TAMTE & DOLLU', usePad: true, build: buildTamtePads },
+    pluck:     { title: isIndian ? '// PLUCKED STRINGS - INDIAN' : '// PLUCKED STRINGS - CHINESE', overlay: isIndian ? 'PLUCK: IN' : 'PLUCK: CN', f: isIndian ? 'PLUCK: IN' : 'PLUCK: CN', usePad: false, build: buildPluckDeck }
+  }[currentInst];
+
+  if (cfg) {
+    document.getElementById('right-title').textContent = cfg.title;
+    document.getElementById('inst-overlay').textContent = cfg.overlay;
+    const fInst = document.getElementById('f-inst');
+    if (fInst) fInst.textContent = cfg.f;
+    padGrid.classList.toggle('gone', !cfg.usePad);
+    pianoKeys.classList.toggle('gone', cfg.usePad);
+    if (currentInst === 'drums') {
+      padGrid.dataset.layout = isMini ? 'mini' : 'standard';
+      padGrid.classList.toggle('mini', isMini);
+    } else if (currentInst === 'pluck') {
+      pianoKeys.classList.remove('xylo-mode', 'mini');
+    } else if (!cfg.usePad) {
+      pianoKeys.classList.toggle('mini', isMini);
+    }
+    cfg.build();
   }
 }
 
