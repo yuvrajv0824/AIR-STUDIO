@@ -3433,28 +3433,27 @@ function addLog(msg, cls='') {
   const line = document.createElement('div');
   line.className = 'll ' + cls;
   line.textContent = msg;
-  document.getElementById('log').insertBefore(line, document.getElementById('log').firstChild);
-  while (document.getElementById('log').children.length > 80) {
-    document.getElementById('log').removeChild(document.getElementById('log').lastChild);
+  const logEl = document.getElementById('log');
+  logEl.insertBefore(line, logEl.firstChild);
+  while (logEl.children.length > 80) {
+    logEl.removeChild(logEl.lastChild);
   }
 }
 
+const CONTROL_STATES = {
+  cold:    { start: 'inline-block', pause: 'none',         stop: 'none' },
+  running: { start: 'none',         pause: 'inline-block', stop: 'inline-block', pauseText: '⏸ PAUSE' },
+  paused:  { start: 'none',         pause: 'inline-block', stop: 'inline-block', pauseText: '▶ RESUME' }
+};
+
 function setControlState(state) {
-  if (state === 'cold') {
-    document.getElementById('startBtn').style.display = 'inline-block';
-    document.getElementById('pauseBtn').style.display = 'none';
-    document.getElementById('stopBtn').style.display = 'none';
-  } else if (state === 'running') {
-    document.getElementById('startBtn').style.display = 'none';
-    document.getElementById('pauseBtn').style.display = 'inline-block';
-    document.getElementById('pauseBtn').textContent = '⏸ PAUSE';
-    document.getElementById('stopBtn').style.display = 'inline-block';
-  } else if (state === 'paused') {
-    document.getElementById('startBtn').style.display = 'none';
-    document.getElementById('pauseBtn').style.display = 'inline-block';
-    document.getElementById('pauseBtn').textContent = '▶ RESUME';
-    document.getElementById('stopBtn').style.display = 'inline-block';
-  }
+  const cfg = CONTROL_STATES[state];
+  if (!cfg) return;
+  document.getElementById('startBtn').style.display = cfg.start;
+  const pauseBtn = document.getElementById('pauseBtn');
+  pauseBtn.style.display = cfg.pause;
+  if (cfg.pauseText) pauseBtn.textContent = cfg.pauseText;
+  document.getElementById('stopBtn').style.display = cfg.stop;
 }
 
 function togglePause() {
