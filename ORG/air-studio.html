@@ -3655,41 +3655,35 @@ function runHardwareTest() {
   requestAnimationFrame(step);
 }
 
+function syncHeaderToggle(lblId, btnId, text, active, attr = 'aria-pressed') {
+  const lbl = document.getElementById(lblId);
+  if (lbl) lbl.textContent = text;
+  document.getElementById(btnId)?.setAttribute(attr, String(active));
+}
+
 function toggleOctaveRange() {
   extendedKeys = !extendedKeys;
-  const lbl = document.getElementById('lbl-octave');
-  if (lbl) lbl.textContent = extendedKeys ? 'EXT (C4-G5)' : 'STD (C4)';
-  const btn = document.getElementById('header-octave-btn');
-  if (btn) btn.setAttribute('aria-expanded', String(extendedKeys));
+  syncHeaderToggle('lbl-octave', 'header-octave-btn', extendedKeys ? 'EXT (C4-G5)' : 'STD (C4)', extendedKeys, 'aria-expanded');
   if (currentInst === 'piano' || currentInst === 'xylophone') buildUI();
 }
 
 function toggleChordMode() {
   chordModeIdx = (chordModeIdx + 1) % CHORD_MODES.length;
   const mode = getChordMode().toUpperCase();
-  const lbl = document.getElementById('lbl-chord');
-  if (lbl) lbl.textContent = mode;
-  const btn = document.getElementById('header-chord-btn');
-  if (btn) btn.setAttribute('aria-pressed', String(chordModeIdx > 0));
+  syncHeaderToggle('lbl-chord', 'header-chord-btn', mode, chordModeIdx > 0);
   addLog(`[CHORD] VOICING: ${mode}`, 'sys');
 }
 
 function togglePitchBend() {
   pitchBendEnabled = !pitchBendEnabled;
   pitchBendSt = 0;
-  const lbl = document.getElementById('lbl-bend');
-  if (lbl) lbl.textContent = pitchBendEnabled ? '+0.0ST' : 'OFF';
-  const btn = document.getElementById('header-bend-btn');
-  if (btn) btn.setAttribute('aria-pressed', String(pitchBendEnabled));
+  syncHeaderToggle('lbl-bend', 'header-bend-btn', pitchBendEnabled ? '+0.0ST' : 'OFF', pitchBendEnabled);
   addLog(`[BEND] PITCH MOD: ${pitchBendEnabled ? 'ON (+/-2.0ST)' : 'OFF'}`, 'sys');
 }
 
 function toggleLowLight() {
   lowLightBoost = !lowLightBoost;
-  const lbl = document.getElementById('lbl-lux');
-  if (lbl) lbl.textContent = lowLightBoost ? 'BOOST' : 'OFF';
-  const btn = document.getElementById('header-lux-btn');
-  if (btn) btn.setAttribute('aria-pressed', String(lowLightBoost));
+  syncHeaderToggle('lbl-lux', 'header-lux-btn', lowLightBoost ? 'BOOST' : 'OFF', lowLightBoost);
   addLog(`[LUX] LOW-LIGHT BOOST: ${lowLightBoost ? 'ON' : 'OFF'}`, 'sys');
 }
 
