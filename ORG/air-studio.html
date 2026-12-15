@@ -2463,142 +2463,87 @@ function drawARPianoOverlay(ctx, W, H) {
 // ═══════════════════════════════════════════════
 // AR 10-PIECE DRUM KIT OVERLAY (MATCHING ULTRA LAYOUT 2)
 // ═══════════════════════════════════════════════
+function fillCircle(ctx, x, y, r, fill, stroke, lw = 1) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
 function drawARDrumsOverlay(ctx, W, H) {
   const now = performance.now();
   const minDim = Math.min(W, H);
 
   ctx.save();
   DRUM_KIT.forEach(drum => {
-    const cx = drum.cx * W;
-    const cy = drum.cy * H;
     const r = drum.r * minDim;
     const isLit = drumHitStates[drum.id] && (now - drumHitStates[drum.id] < 160);
     const hoverVal = hoveredDrums[drum.id] || 0;
+    const ringColor = isLit ? '#FFFFFF' : hoverVal > 0 ? '#00E5FF' : drum.ring;
+
+    ctx.save();
+    ctx.translate(drum.cx * W, drum.cy * H);
 
     if (drum.type === 'cymbal') {
-      // ─── CYMBAL RENDERING (Bronze Lathe Rings & Bell) ───
-      ctx.save();
-      ctx.translate(cx, cy);
-
-      // Outer Bronze Disc with radial lathe gradient
       const cGrad = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r);
-      if (isLit) {
-        cGrad.addColorStop(0, '#FFFFFF');
-        cGrad.addColorStop(0.3, '#FFE95D');
-        cGrad.addColorStop(0.8, '#F5A623');
-        cGrad.addColorStop(1, '#B26A00');
-      } else {
-        cGrad.addColorStop(0, '#d8aa5a');
-        cGrad.addColorStop(0.35, '#a67832');
-        cGrad.addColorStop(0.7, '#d69f45');
-        cGrad.addColorStop(1, '#664516');
-      }
-      ctx.fillStyle = cGrad;
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.fill();
+      cGrad.addColorStop(0, isLit ? '#FFFFFF' : '#d8aa5a');
+      cGrad.addColorStop(isLit ? 0.3 : 0.35, isLit ? '#FFE95D' : '#a67832');
+      if (!isLit) cGrad.addColorStop(0.7, '#d69f45');
+      cGrad.addColorStop(isLit ? 0.8 : 1, isLit ? '#F5A623' : '#664516');
+      if (isLit) cGrad.addColorStop(1, '#B26A00');
+      fillCircle(ctx, 0, 0, r, cGrad);
 
-      // Lathe Grooves
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
-      ctx.lineWidth = 1;
-      for (let cr = r * 0.45; cr < r * 0.95; cr += 6) {
-        ctx.beginPath();
-        ctx.arc(0, 0, cr, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      for (let cr = r * 0.45; cr < r * 0.95; cr += 6) fillCircle(ctx, 0, 0, cr, null, 'rgba(0, 0, 0, 0.22)', 1);
 
-      // Colored Accent Arc Ring (Matching Screenshot)
-      ctx.strokeStyle = isLit ? '#FFFFFF' : hoverVal > 0 ? '#00E5FF' : drum.ring;
+      ctx.strokeStyle = ringColor;
       ctx.lineWidth = r * 0.22;
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.72, Math.PI * 0.15, Math.PI * 1.85);
       ctx.stroke();
 
-      // Center Bell Dome
       const bellGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.28);
       bellGrad.addColorStop(0, '#FFF2BF');
       bellGrad.addColorStop(0.7, '#C8933A');
       bellGrad.addColorStop(1, '#56350E');
-      ctx.fillStyle = bellGrad;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
-      ctx.fill();
+      fillCircle(ctx, 0, 0, r * 0.28, bellGrad);
+      fillCircle(ctx, 0, 0, 4, '#0a0a0a');
 
-      // Center Mounting Hole
-      ctx.fillStyle = '#0a0a0a';
-      ctx.beginPath();
-      ctx.arc(0, 0, 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Label Text
       ctx.fillStyle = isLit ? '#000' : '#FFFFFF';
       ctx.font = `700 ${Math.max(9, Math.round(r * 0.21))}px "Bebas Neue", sans-serif`;
       ctx.letterSpacing = '1.5px';
       ctx.textAlign = 'center';
       ctx.fillText(drum.label, 0, r * 0.76);
-      ctx.restore();
-
     } else {
-      // ─── DRUM RENDERING (Chrome Rim, Lug Bolts, Parchment Skin) ───
-      ctx.save();
-      ctx.translate(cx, cy);
-
-      // Heavy Chrome Outer Rim
       const rimGrad = ctx.createLinearGradient(-r, -r, r, r);
       rimGrad.addColorStop(0, isLit ? '#FFFFFF' : '#d2dade');
       rimGrad.addColorStop(0.5, isLit ? '#FFF59D' : '#889299');
       rimGrad.addColorStop(1, isLit ? '#FFE082' : '#454c52');
-      ctx.fillStyle = rimGrad;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.06, 0, Math.PI * 2);
-      ctx.fill();
+      fillCircle(ctx, 0, 0, r * 1.06, rimGrad);
 
-      // Lug Bolts around Rim
-      const numBolts = 6;
-      ctx.fillStyle = '#E8ECEE';
-      ctx.strokeStyle = '#222';
-      ctx.lineWidth = 1;
-      for (let b = 0; b < numBolts; b++) {
-        const ang = (b / numBolts) * Math.PI * 2;
-        const bx = Math.cos(ang) * (r * 1.01);
-        const by = Math.sin(ang) * (r * 1.01);
-        ctx.beginPath();
-        ctx.arc(bx, by, 3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+      for (let b = 0; b < 6; b++) {
+        const ang = (b / 6) * Math.PI * 2;
+        fillCircle(ctx, Math.cos(ang) * r * 1.01, Math.sin(ang) * r * 1.01, 3, '#E8ECEE', '#222', 1);
       }
 
-      // Drum Head Skin (Warm Parchment Radial)
       const skinGrad = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 0.94);
-      if (isLit) {
-        skinGrad.addColorStop(0, '#FFFFFF');
-        skinGrad.addColorStop(0.6, '#FFF8E1');
-        skinGrad.addColorStop(1, '#FFE082');
-      } else {
-        skinGrad.addColorStop(0, '#e5ded1');
-        skinGrad.addColorStop(0.65, '#d4cbb8');
-        skinGrad.addColorStop(1, '#b8ad96');
-      }
-      ctx.fillStyle = skinGrad;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
-      ctx.fill();
+      skinGrad.addColorStop(0, isLit ? '#FFFFFF' : '#e5ded1');
+      skinGrad.addColorStop(isLit ? 0.6 : 0.65, isLit ? '#FFF8E1' : '#d4cbb8');
+      skinGrad.addColorStop(1, isLit ? '#FFE082' : '#b8ad96');
+      fillCircle(ctx, 0, 0, r * 0.94, skinGrad);
 
-      // Colored Accent Arc Ring (Olive / Terracotta / Cyan)
-      ctx.strokeStyle = isLit ? '#FFFFFF' : hoverVal > 0 ? '#00E5FF' : drum.ring;
+      ctx.strokeStyle = ringColor;
       ctx.lineWidth = r * 0.18;
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.62, Math.PI * 0.25, Math.PI * 1.75);
       ctx.stroke();
 
-      // Label Text
       ctx.fillStyle = isLit ? '#000000' : '#22282C';
       ctx.font = `700 ${Math.max(10, Math.round(r * 0.24))}px "Bebas Neue", sans-serif`;
       ctx.letterSpacing = '1.5px';
       ctx.textAlign = 'center';
       ctx.fillText(drum.label, 0, r * 0.68);
-      ctx.restore();
     }
+    ctx.restore();
   });
   ctx.restore();
 }
