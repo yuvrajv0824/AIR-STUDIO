@@ -2590,41 +2590,21 @@ function drawARTamteOverlay(ctx, W, H) {
 
   ctx.save();
   TAMTE_KIT.forEach(pad => {
-    const cx = pad.cx * W;
-    const cy = pad.cy * H;
     const r = pad.r * minDim;
     const isLit = tamteHitStates[pad.id] && (now - tamteHitStates[pad.id] < 160);
     const hoverVal = hoveredTamte[pad.id] || 0;
 
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(pad.cx * W, pad.cy * H);
 
-    // Outer Brass & Hardwood Resonator Rim
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fillStyle = isLit ? '#FFFFFF' : '#180E06';
-    ctx.fill();
-    ctx.strokeStyle = isLit ? '#FFFFFF' : (hoverVal > 0 ? '#C084FC' : pad.ring);
-    ctx.lineWidth = Math.max(3, r * 0.08);
-    ctx.stroke();
+    fillCircle(ctx, 0, 0, r, isLit ? '#FFFFFF' : '#180E06', isLit ? '#FFFFFF' : (hoverVal > 0 ? '#C084FC' : pad.ring), Math.max(3, r * 0.08));
 
-    // Goat-Leather Stretched Membrane Head
     const headGrad = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r * 0.88);
-    if (isLit) {
-      headGrad.addColorStop(0, '#FFFFFF');
-      headGrad.addColorStop(0.4, '#FDE047');
-      headGrad.addColorStop(1, '#EA580C');
-    } else {
-      headGrad.addColorStop(0, '#F59E0B');
-      headGrad.addColorStop(0.5, pad.color);
-      headGrad.addColorStop(1, '#3B1705');
-    }
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
-    ctx.fillStyle = headGrad;
-    ctx.fill();
+    headGrad.addColorStop(0, isLit ? '#FFFFFF' : '#F59E0B');
+    headGrad.addColorStop(isLit ? 0.4 : 0.5, isLit ? '#FDE047' : pad.color);
+    headGrad.addColorStop(1, isLit ? '#EA580C' : '#3B1705');
+    fillCircle(ctx, 0, 0, r * 0.88, headGrad);
 
-    // Traditional Tension Rope Spokes
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
     ctx.lineWidth = 1;
     for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
@@ -2634,7 +2614,6 @@ function drawARTamteOverlay(ctx, W, H) {
       ctx.stroke();
     }
 
-    // Monospace Typography Badges
     ctx.fillStyle = isLit ? '#000000' : '#FFFFFF';
     ctx.font = '800 13px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
@@ -2644,7 +2623,6 @@ function drawARTamteOverlay(ctx, W, H) {
     ctx.font = '700 9.5px "IBM Plex Mono", monospace';
     ctx.fillStyle = isLit ? '#000000' : pad.ring;
     ctx.fillText(`KEY [${pad.key}]`, 0, 10);
-
     ctx.restore();
   });
   ctx.restore();
