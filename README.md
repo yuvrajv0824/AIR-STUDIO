@@ -41,7 +41,3 @@ A browser-based motion musical workstation featuring a 10-piece drum kit, chroma
 - 808 Synth Bass, 4-bar looper, custom WAV sound pack loader, and 1-finger chord mode.
 
 ---
-
-## QUICK START
-
-Open `ORG/air-studio.html` in any browser, click **Launch System**, allow webcam access, and play.
