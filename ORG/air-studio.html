@@ -2283,12 +2283,12 @@ function drawFrame(handResults) {
   ctx.save();
   ctx.strokeStyle = 'rgba(196, 181, 253, 0.18)';
   ctx.lineWidth = 1;
-  const zLeft = W * 0.08, zRight = W * 0.92, zTop = H * 0.12, zBottom = H * 0.94;
-  const tLen = 14;
-  ctx.beginPath(); ctx.moveTo(zLeft, zTop + tLen); ctx.lineTo(zLeft, zTop); ctx.lineTo(zLeft + tLen, zTop); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(zRight - tLen, zTop); ctx.lineTo(zRight, zTop); ctx.lineTo(zRight, zTop + tLen); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(zLeft, zBottom - tLen); ctx.lineTo(zLeft, zBottom); ctx.lineTo(zLeft + tLen, zBottom); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(zRight - tLen, zBottom); ctx.lineTo(zRight, zBottom); ctx.lineTo(zRight, zBottom - tLen); ctx.stroke();
+  const zLeft = W * 0.08, zRight = W * 0.92, zTop = H * 0.12, zBottom = H * 0.94, tLen = 14;
+  ctx.beginPath();
+  [[zLeft, zTop, 1, 1], [zRight, zTop, -1, 1], [zLeft, zBottom, 1, -1], [zRight, zBottom, -1, -1]].forEach(([x, y, sx, sy]) => {
+    ctx.moveTo(x, y + sy * tLen); ctx.lineTo(x, y); ctx.lineTo(x + sx * tLen, y);
+  });
+  ctx.stroke();
   ctx.restore();
 
   // 2. Draw Interactive AR Instrument Overlay (Bottom 60-70% of Stage)
@@ -2757,22 +2757,8 @@ function drawHand(ctx, lms, label, W, H) {
   for (let i = 0; i < pts.length; i++) {
     if (FINGER_LANDMARKS.includes(i)) continue; // Handled separately below
     const pt = pts[i];
-    const isWrist = (i === 0);
-    const rOuter = isWrist ? 7 : 4;
-    const rInner = isWrist ? 3.5 : 1.8;
-
-    // Outer Cyber Ring
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, rOuter, 0, Math.PI * 2);
-    ctx.strokeStyle = hex;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    // Inner Core Dot
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, rInner, 0, Math.PI * 2);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
+    fillCircle(ctx, pt.x, pt.y, isWrist ? 7 : 4, null, hex, 1.6);
+    fillCircle(ctx, pt.x, pt.y, isWrist ? 3.5 : 1.8, '#FFFFFF');
   }
 
   // 4. Interactive Fingertip Contact Styluses & Reticles (Landmarks 4, 8, 12, 16, 20)
@@ -2782,14 +2768,8 @@ function drawHand(ctx, lms, label, W, H) {
     const isStriking = fState && fState.velocity > (gestureThreshold * H * 0.12);
     const reticleR = isStriking ? 15 : 11;
 
-    // Outer Target Reticle
-    ctx.beginPath();
-    ctx.arc(tip.x, tip.y, reticleR, 0, Math.PI * 2);
-    ctx.strokeStyle = isStriking ? '#FFFFFF' : hex;
-    ctx.lineWidth = isStriking ? 2.5 : 1.5;
-    ctx.stroke();
+    fillCircle(ctx, tip.x, tip.y, reticleR, null, isStriking ? '#FFFFFF' : hex, isStriking ? 2.5 : 1.5);
 
-    // 4 Crosshair Tick Marks
     const tickLen = 4;
     ctx.strokeStyle = hex;
     ctx.lineWidth = 1.2;
@@ -2800,11 +2780,7 @@ function drawHand(ctx, lms, label, W, H) {
     ctx.moveTo(tip.x, tip.y + reticleR); ctx.lineTo(tip.x, tip.y + reticleR + tickLen);
     ctx.stroke();
 
-    // Inner Glowing Core
-    ctx.beginPath();
-    ctx.arc(tip.x, tip.y, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = isStriking ? '#FFFFFF' : `rgba(${rgb}, 0.95)`;
-    ctx.fill();
+    fillCircle(ctx, tip.x, tip.y, 4.5, isStriking ? '#FFFFFF' : `rgba(${rgb}, 0.95)`);
   });
 
   ctx.restore();
