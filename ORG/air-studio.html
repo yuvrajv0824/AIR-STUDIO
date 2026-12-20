@@ -1252,6 +1252,15 @@ function mkG(v=1) {
   return g;
 }
 
+function mkFilter(type, freq, dest, q=null) {
+  const f = audioCtx.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  if (q !== null) f.Q.value = q;
+  if (dest) f.connect(dest);
+  return f;
+}
+
 function noiseBuf(dur) {
   const len = Math.ceil(audioCtx.sampleRate * dur);
   const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
@@ -1387,10 +1396,7 @@ function playHiHat(velocity=1, isOpen=false) {
   // 6 metallic ring oscillators
   const freqs = [205, 304, 369, 522, 540, 800];
   const g = mkG(vol * 0.85);
-  const hpf = audioCtx.createBiquadFilter();
-  hpf.type = 'highpass';
-  hpf.frequency.value = 7200;
-  hpf.connect(g);
+  const hpf = mkFilter('highpass', 7200, g);
 
   const oscs = freqs.map(f => {
     const osc = audioCtx.createOscillator();
@@ -1403,12 +1409,7 @@ function playHiHat(velocity=1, isOpen=false) {
   // White noise burst for initial stick hit
   const stick = audioCtx.createBufferSource();
   stick.buffer = noiseBuf(dur);
-  const stickFilter = audioCtx.createBiquadFilter();
-  stickFilter.type = 'bandpass';
-  stickFilter.frequency.value = 9500;
-  stickFilter.Q.value = 1.4;
-  stick.connect(stickFilter);
-  stickFilter.connect(g);
+  stick.connect(mkFilter('bandpass', 9500, g, 1.4));
 
   g.gain.setValueAtTime(vol * 0.9, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
@@ -1429,10 +1430,7 @@ function playCrash(velocity=1) {
   const dur = 1.45;
 
   const g = mkG(vol * 0.95);
-  const hpf = audioCtx.createBiquadFilter();
-  hpf.type = 'highpass';
-  hpf.frequency.value = 4600;
-  hpf.connect(g);
+  const hpf = mkFilter('highpass', 4600, g);
 
   const noise = audioCtx.createBufferSource();
   noise.buffer = noiseBuf(dur);
@@ -1470,14 +1468,9 @@ function playSplash(velocity=1) {
   const dur = 0.34;
 
   const g = mkG(vol * 0.9);
-  const hpf = audioCtx.createBiquadFilter();
-  hpf.type = 'highpass';
-  hpf.frequency.value = 6500;
-  hpf.connect(g);
-
   const noise = audioCtx.createBufferSource();
   noise.buffer = noiseBuf(dur);
-  noise.connect(hpf);
+  noise.connect(mkFilter('highpass', 6500, g));
 
   g.gain.setValueAtTime(vol * 0.9, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
@@ -1505,14 +1498,9 @@ function playRide(velocity=1) {
 
   // 2. Metallic cymbal body wash
   const bodyG = mkG(vol * 0.6);
-  const hpf = audioCtx.createBiquadFilter();
-  hpf.type = 'highpass';
-  hpf.frequency.value = 5200;
-  hpf.connect(bodyG);
-
   const noise = audioCtx.createBufferSource();
   noise.buffer = noiseBuf(dur);
-  noise.connect(hpf);
+  noise.connect(mkFilter('highpass', 5200, bodyG));
 
   bodyG.gain.setValueAtTime(vol * 0.6, t);
   bodyG.gain.exponentialRampToValueAtTime(0.001, t + dur);
