@@ -1305,12 +1305,7 @@ function playKick(velocity=1) {
   // Initial beater click transient
   const clickSrc = audioCtx.createBufferSource();
   clickSrc.buffer = noiseBuf(0.015);
-  const clickFilter = audioCtx.createBiquadFilter();
-  clickFilter.type = 'highpass';
-  clickFilter.frequency.value = 2800;
-  const clickGain = mkG(0.6 * vol);
-  clickSrc.connect(clickFilter);
-  clickFilter.connect(clickGain);
+  clickSrc.connect(mkFilter('highpass', 2800, mkG(0.6 * vol)));
 
   g.gain.setValueAtTime(vol * 1.1, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
@@ -1341,17 +1336,8 @@ function playSnare(velocity=1) {
   // Snare bottom wires (crisp filtered noise)
   const src = audioCtx.createBufferSource();
   src.buffer = noiseBuf(0.32);
-  const hpf = audioCtx.createBiquadFilter();
-  hpf.type = 'highpass';
-  hpf.frequency.value = 2200;
-  const bpf = audioCtx.createBiquadFilter();
-  bpf.type = 'bandpass';
-  bpf.frequency.value = 4500;
-  bpf.Q.value = 0.8;
   const g2 = mkG(0.95 * vol);
-  src.connect(hpf);
-  hpf.connect(bpf);
-  bpf.connect(g2);
+  src.connect(mkFilter('highpass', 2200, mkFilter('bandpass', 4500, g2, 0.8)));
   g2.gain.setValueAtTime(0.95 * vol, t);
   g2.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
 
@@ -1619,15 +1605,10 @@ function playNote(freq, dur=0.85, velocity=1) {
   // 4. Hammer transient tap
   const strikeSrc = audioCtx.createBufferSource();
   strikeSrc.buffer = noiseBuf(0.024);
-  const strikeFilter = audioCtx.createBiquadFilter();
-  strikeFilter.type = 'bandpass';
-  strikeFilter.frequency.value = Math.min(5000, freq * 3.4);
-  strikeFilter.Q.value = 1.8;
   const strikeGain = audioCtx.createGain();
   strikeGain.gain.setValueAtTime(0.16 * safeVel, t);
   strikeGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.024);
-  strikeSrc.connect(strikeFilter);
-  strikeFilter.connect(strikeGain);
+  strikeSrc.connect(mkFilter('bandpass', Math.min(5000, freq * 3.4), strikeGain, 1.8));
   strikeGain.connect(noteGain);
 
   o1.connect(filter);
@@ -1680,12 +1661,9 @@ function playTamte(velocity=1) {
 
   const slapSrc = audioCtx.createBufferSource();
   slapSrc.buffer = noiseBuf(0.045);
-  const slapFlt = audioCtx.createBiquadFilter();
-  slapFlt.type = 'highpass';
-  slapFlt.frequency.setValueAtTime(800, t);
+  const slapFlt = mkFilter('highpass', 800, g);
   slapFlt.frequency.exponentialRampToValueAtTime(3200, t + 0.045);
   slapSrc.connect(slapFlt);
-  slapFlt.connect(g);
 
   const body = audioCtx.createOscillator();
   body.type = 'triangle';
