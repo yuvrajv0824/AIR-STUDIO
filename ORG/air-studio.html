@@ -2017,6 +2017,15 @@ function triggerTamteHit(id, velocity=1, x=null, y=null) {
   onHit(pad.label, pad.id, velocity);
 }
 
+function mkKeyEl(cls, k, onClick) {
+  const d = document.createElement('div');
+  d.className = cls;
+  d.id = 'pk-' + k.id;
+  d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
+  d.onclick = onClick;
+  return d;
+}
+
 function buildPianoKeys() {
   const pk = document.getElementById('piano-keys');
   pk.classList.remove('xylo-mode', 'pluck-mode');
@@ -2026,25 +2035,14 @@ function buildPianoKeys() {
   const track = document.createElement('div');
   track.className = 'pk-track';
   track.style.minWidth = `${whites.length * 28}px`;
-  whites.forEach(k => {
-    const d = document.createElement('div');
-    d.className = 'pk white';
-    d.id = 'pk-' + k.id;
-    d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
-    d.onclick = () => firePianoKey(k, 1, 'right', window.innerWidth * 0.5, window.innerHeight * 0.7);
-    track.appendChild(d);
-  });
+  whites.forEach(k => track.appendChild(mkKeyEl('pk white', k, () => firePianoKey(k, 1, 'right', window.innerWidth * 0.5, window.innerHeight * 0.7))));
   const blackW = (100 / whites.length) * 0.60;
   keys.filter(k => k.color === 'black').forEach(k => {
-    const d = document.createElement('div');
-    d.className = 'pk black';
-    d.id = 'pk-' + k.id;
     const whiteIndex = typeof k.after === 'number' ? k.after : whites.findIndex(item => item.id === k.id.replace('s', ''));
     const leftPct = whiteIndex >= 0 ? ((whiteIndex + 1) / whites.length) * 100 : 50;
+    const d = mkKeyEl('pk black', k, e => { e.stopPropagation(); firePianoKey(k, 1, 'right', window.innerWidth * 0.5, window.innerHeight * 0.7); });
     d.style.width = `${blackW}%`;
     d.style.left = `calc(${leftPct}% - ${blackW / 2}%)`;
-    d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
-    d.onclick = (e) => { e.stopPropagation(); firePianoKey(k, 1, 'right', window.innerWidth * 0.5, window.innerHeight * 0.7); };
     track.appendChild(d);
   });
   pk.appendChild(track);
@@ -2055,14 +2053,8 @@ function buildXylophoneKeys() {
   pk.classList.remove('pluck-mode');
   pk.classList.add('xylo-mode');
   pk.innerHTML = '';
-  const keys = getXylophoneSet();
-  keys.forEach((k, i) => {
-    const d = document.createElement('div');
-    d.className = `pk xylo xylo-${i % 7}`;
-    d.id = 'pk-' + k.id;
-    d.style.height = `${Math.max(66, 100 - i * 3.5)}%`;
-    d.innerHTML = `<div class="pk-nm">${k.label}</div>`;
-    d.onclick = () => {
+  getXylophoneSet().forEach((k, i) => {
+    const d = mkKeyEl(`pk xylo xylo-${i % 7}`, k, () => {
       getChordFrequencies(k.freq).forEach((f, idx) => {
         const v = idx === 0 ? 1 : 0.72;
         playXylophone(f, v);
@@ -2070,7 +2062,8 @@ function buildXylophoneKeys() {
       });
       keyHitStates[k.id] = performance.now();
       onHit(chordModeIdx > 0 ? `${k.label} [${getChordMode().toUpperCase()}]` : k.label, k.id, 1);
-    };
+    });
+    d.style.height = `${Math.max(66, 100 - i * 3.5)}%`;
     pk.appendChild(d);
   });
 }
