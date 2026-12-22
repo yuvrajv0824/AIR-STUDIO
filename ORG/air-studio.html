@@ -1735,25 +1735,17 @@ function playPluckString(freq, velocity=1, mode=pluckMode) {
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(freq, t);
 
-    const jivali = audioCtx.createBiquadFilter();
-    jivali.type = 'lowpass';
-    jivali.frequency.setValueAtTime(Math.min(7500, freq * 7), t);
+    const jivali = mkFilter('lowpass', Math.min(7500, freq * 7), g);
     jivali.frequency.exponentialRampToValueAtTime(Math.max(300, freq * 1.5), t + 0.85);
     osc.connect(jivali);
-    jivali.connect(g);
 
-    const kudam = audioCtx.createBiquadFilter();
-    kudam.type = 'bandpass';
-    kudam.frequency.value = 180;
-    kudam.Q.value = 3.2;
     const bodyOsc = audioCtx.createOscillator();
     bodyOsc.type = 'triangle';
     bodyOsc.frequency.setValueAtTime(freq * 0.5, t);
     const bodyG = mkG(0.3 * vol);
     bodyG.gain.setValueAtTime(0.3 * vol, t);
     bodyG.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
-    bodyOsc.connect(kudam);
-    kudam.connect(bodyG);
+    bodyOsc.connect(mkFilter('bandpass', 180, bodyG, 3.2));
 
     const entry = claimVoice(() => { try { osc.stop(); bodyOsc.stop(); } catch (e) {} });
     osc.start(t); bodyOsc.start(t);
@@ -1765,22 +1757,16 @@ function playPluckString(freq, velocity=1, mode=pluckMode) {
   // Chinese D Major Pentatonic
   const dur = 2.2;
   const bodyG = mkG(0.65 * vol);
-  const bodyFilter = audioCtx.createBiquadFilter();
-  bodyFilter.type = 'peaking';
-  bodyFilter.frequency.value = 380;
-  bodyFilter.Q.value = 2.2;
+  const bodyFilter = mkFilter('peaking', 380, bodyG, 2.2);
   bodyFilter.gain.value = 4.5;
 
   const pick = audioCtx.createBufferSource();
   pick.buffer = noiseBuf(0.025);
-  const pickF = audioCtx.createBiquadFilter();
-  pickF.type = 'bandpass';
-  pickF.frequency.value = Math.min(8000, freq * 3.5);
-  pickF.Q.value = 4.0;
   const pickG = audioCtx.createGain();
   pickG.gain.setValueAtTime(0.42 * vol, t);
   pickG.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
-  pick.connect(pickF); pickF.connect(pickG); pickG.connect(bodyG);
+  pick.connect(mkFilter('bandpass', Math.min(8000, freq * 3.5), pickG, 4.0));
+  pickG.connect(bodyG);
 
   const f0 = audioCtx.createOscillator();
   f0.type = 'triangle';
@@ -1797,7 +1783,6 @@ function playPluckString(freq, velocity=1, mode=pluckMode) {
   f1G.gain.setValueAtTime(0.4 * vol, t);
   f1G.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.45);
   f1.connect(f1G); f1G.connect(bodyFilter);
-  bodyFilter.connect(bodyG);
 
   const entry = claimVoice(() => { try { pick.stop(); f0.stop(); f1.stop(); } catch (e) {} });
   pick.start(t); f0.start(t); f1.start(t);
