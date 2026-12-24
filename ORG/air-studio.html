@@ -1900,35 +1900,54 @@ const getDrumSVG = (drumId, type) => svgIcon(type === 'cymbal'
   ? (drumId === 'closed_hat' || drumId === 'open_hat' ? DRUM_SVG.hat : DRUM_SVG.cymbal)
   : (DRUM_SVG[drumId] || DRUM_SVG.tom));
 
-function buildDrumPads() {
+function renderPadGrid(items, gap, getCls, getBg, getIcon, onTrigger) {
   const grid = document.getElementById('pad-grid');
   grid.innerHTML = '';
   grid.style.display = 'grid';
   grid.style.gridTemplateColumns = 'repeat(2, 1fr)';
-  grid.style.gap = '6px';
-
-  DRUM_KIT.forEach(p => {
+  grid.style.gap = gap;
+  items.forEach(p => {
     const d = document.createElement('div');
-    d.className = 'pad ' + (p.type === 'cymbal' ? 'cymbal-pad' : 'drum-pad');
+    d.className = 'pad ' + getCls(p);
     d.id = 'pad-' + p.id;
-    d.onclick = () => triggerDrumHit(p.id, 1);
-    const iconSVG = getDrumSVG(p.id, p.type);
-    
-    // Dynamic authentic drum shell/cymbal lacquer background
-    const bg = p.type === 'cymbal' 
-      ? `radial-gradient(circle at 50% 25%, ${p.color}33 0%, rgba(18, 14, 8, 0.95) 85%)`
-      : `radial-gradient(circle at 50% 25%, ${p.color}28 0%, rgba(10, 14, 18, 0.95) 85%)`;
-
+    d.onclick = () => onTrigger(p.id, 1);
     d.innerHTML = `
-      <div class="drum-body" style="background:${bg}; border-color:${p.ring};"></div>
+      <div class="drum-body" style="background:${getBg(p)}; border-color:${p.ring};"></div>
       <div class="drum-rim" style="border-color:${p.color}88;"></div>
-      <div class="drum-center" style="color:${p.color};">
-        <div class="pad-icon">${iconSVG}</div>
-      </div>
-      <div class="pad-label">${p.label} <span style="color:${p.color};">[${p.key}]</span></div>
-    `;
+      <div class="drum-center" style="color:${p.color};"><div class="pad-icon">${getIcon(p)}</div></div>
+      <div class="pad-label">${p.label} <span style="color:${p.color};">[${p.key}]</span></div>`;
     grid.appendChild(d);
   });
+}
+
+function emitPadFeedback(p, velocity, x, y, radius, rScale, color, litMs) {
+  const padEl = document.getElementById('pad-' + p.id);
+  if (padEl) {
+    padEl.classList.add('lit');
+    setTimeout(() => padEl.classList.remove('lit'), litMs);
+  }
+  const canvas = document.getElementById('draw-canvas');
+  arHitRipples.push({
+    x: x !== null ? x : p.cx * canvas.width,
+    y: y !== null ? y : p.cy * canvas.height,
+    radius,
+    maxRadius: p.r * Math.min(canvas.width, canvas.height) * rScale,
+    color,
+    alpha: 1.0
+  });
+  onHit(p.label, p.id, velocity);
+}
+
+function buildDrumPads() {
+  renderPadGrid(
+    DRUM_KIT, '6px',
+    p => (p.type === 'cymbal' ? 'cymbal-pad' : 'drum-pad'),
+    p => p.type === 'cymbal'
+      ? `radial-gradient(circle at 50% 25%, ${p.color}33 0%, rgba(18, 14, 8, 0.95) 85%)`
+      : `radial-gradient(circle at 50% 25%, ${p.color}28 0%, rgba(10, 14, 18, 0.95) 85%)`,
+    p => getDrumSVG(p.id, p.type),
+    triggerDrumHit
+  );
 }
 
 function triggerDrumHit(drumId, velocity=1, x=null, y=null) {
@@ -1937,26 +1956,7 @@ function triggerDrumHit(drumId, velocity=1, x=null, y=null) {
   playDrumSound(drumId, velocity);
   recordLoopHit('drum', drumId, velocity);
   drumHitStates[drumId] = performance.now();
-
-  const padEl = document.getElementById('pad-' + drumId);
-  if (padEl) {
-    padEl.classList.add('lit');
-    setTimeout(() => padEl.classList.remove('lit'), 140);
-  }
-
-  const canvas = document.getElementById('draw-canvas');
-  const rippleX = x !== null ? x : drum.cx * canvas.width;
-  const rippleY = y !== null ? y : drum.cy * canvas.height;
-  arHitRipples.push({
-    x: rippleX,
-    y: rippleY,
-    radius: 12,
-    maxRadius: drum.r * Math.min(canvas.width, canvas.height) * 1.35,
-    color: drum.type === 'cymbal' ? '#C084FC' : '#00E5FF',
-    alpha: 1.0
-  });
-
-  onHit(drum.label, drum.id, velocity);
+  emitPadFeedback(drum, velocity, x, y, 12, 1.35, drum.type === 'cymbal' ? '#C084FC' : '#00E5FF', 140);
 }
 
 const getTamteSVG = id => svgIcon(id === 'dollu'
@@ -1964,29 +1964,13 @@ const getTamteSVG = id => svgIcon(id === 'dollu'
   : '<ellipse cx="12" cy="12" rx="9" ry="5"/><path d="M7 16l5-4 5 4"/>');
 
 function buildTamtePads() {
-  const grid = document.getElementById('pad-grid');
-  grid.innerHTML = '';
-  grid.style.display = 'grid';
-  grid.style.gridTemplateColumns = 'repeat(2, 1fr)';
-  grid.style.gap = '8px';
-
-  TAMTE_KIT.forEach(p => {
-    const d = document.createElement('div');
-    d.className = 'pad drum-pad';
-    d.id = 'pad-' + p.id;
-    d.onclick = () => triggerTamteHit(p.id, 1);
-    const iconSVG = getTamteSVG(p.id);
-    const bg = `radial-gradient(circle at 50% 25%, ${p.color}33 0%, rgba(20, 12, 6, 0.95) 85%)`;
-    d.innerHTML = `
-      <div class="drum-body" style="background:${bg}; border-color:${p.ring};"></div>
-      <div class="drum-rim" style="border-color:${p.color}88;"></div>
-      <div class="drum-center" style="color:${p.color};">
-        <div class="pad-icon">${iconSVG}</div>
-      </div>
-      <div class="pad-label">${p.label} <span style="color:${p.color};">[${p.key}]</span></div>
-    `;
-    grid.appendChild(d);
-  });
+  renderPadGrid(
+    TAMTE_KIT, '8px',
+    () => 'drum-pad',
+    p => `radial-gradient(circle at 50% 25%, ${p.color}33 0%, rgba(20, 12, 6, 0.95) 85%)`,
+    p => getTamteSVG(p.id),
+    triggerTamteHit
+  );
 }
 
 function triggerTamteHit(id, velocity=1, x=null, y=null) {
@@ -1995,26 +1979,7 @@ function triggerTamteHit(id, velocity=1, x=null, y=null) {
   playTamteSound(id, velocity);
   recordLoopHit('tamte', id, velocity);
   tamteHitStates[id] = performance.now();
-
-  const padEl = document.getElementById('pad-' + id);
-  if (padEl) {
-    padEl.classList.add('lit');
-    setTimeout(() => padEl.classList.remove('lit'), 130);
-  }
-
-  const canvas = document.getElementById('draw-canvas');
-  const rippleX = x !== null ? x : pad.cx * canvas.width;
-  const rippleY = y !== null ? y : pad.cy * canvas.height;
-  arHitRipples.push({
-    x: rippleX,
-    y: rippleY,
-    radius: 14,
-    maxRadius: pad.r * Math.min(canvas.width, canvas.height) * 1.4,
-    color: pad.ring,
-    alpha: 1.0
-  });
-
-  onHit(pad.label, pad.id, velocity);
+  emitPadFeedback(pad, velocity, x, y, 14, 1.4, pad.ring, 130);
 }
 
 function mkKeyEl(cls, k, onClick) {
