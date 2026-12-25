@@ -2898,6 +2898,16 @@ function firePianoKey(key, velocity, handLabel, x, y) {
   onHit(chordModeIdx > 0 ? `${key.label} [${getChordMode().toUpperCase()}]` : key.label, key.id, vel);
 }
 
+function findCirclePad(kit, tipX, tipY, W, H, minDim, hoveredMap) {
+  for (const d of kit) {
+    if (Math.hypot(tipX - d.cx * W, tipY - d.cy * H) <= d.r * minDim) {
+      hoveredMap[d.id] = Math.max(hoveredMap[d.id] || 0, 0.85);
+      return d;
+    }
+  }
+  return null;
+}
+
 function processDrumsMultiFinger(landmarks, handLabel, W, H, now) {
   const minDim = Math.min(W, H);
   const fStateMap = multiFingerState[handLabel];
@@ -2912,27 +2922,13 @@ function processDrumsMultiFinger(landmarks, handLabel, W, H, now) {
     const deltaY = fSt.prevY !== null ? (tipY - fSt.prevY) : 0;
     fSt.velocity = Math.max(0, deltaY);
     const isDownward = deltaY > velThreshold;
-
-    // Find drum under this finger
-    let targetDrum = null;
-    for (const d of DRUM_KIT) {
-      const dist = Math.hypot(tipX - d.cx * W, tipY - d.cy * H);
-      if (dist <= d.r * minDim) {
-        targetDrum = d;
-        hoveredDrums[d.id] = Math.max(hoveredDrums[d.id] || 0, 0.85);
-        break;
-      }
-    }
+    const targetDrum = findCirclePad(DRUM_KIT, tipX, tipY, W, H, minDim, hoveredDrums);
 
     // Polyphonic Drum Strike
     if (targetDrum && isDownward) {
-      if (fSt.armed && canFire(`dr_${targetDrum.id}_${handLabel}_${fIdx}`)) {
+      if ((fSt.armed || fSt.targetId !== targetDrum.id) && canFire(`dr_${targetDrum.id}_${handLabel}_${fIdx}`)) {
         triggerDrumHit(targetDrum.id, Math.min(1.6, fSt.velocity / 10), tipX, tipY);
         fSt.armed = false;
-        fSt.targetId = targetDrum.id;
-        if (handLabel === 'right') glowR = 1; else glowL = 1;
-      } else if (fSt.targetId !== targetDrum.id && canFire(`dr_${targetDrum.id}_${handLabel}_${fIdx}`)) {
-        triggerDrumHit(targetDrum.id, Math.min(1.6, fSt.velocity / 10), tipX, tipY);
         fSt.targetId = targetDrum.id;
         if (handLabel === 'right') glowR = 1; else glowL = 1;
       }
@@ -3031,16 +3027,7 @@ function processTamteMultiFinger(landmarks, handLabel, W, H, now) {
     const normVel = ((deltaY / handScalePx) / (dtMs / 1000));
     const isDownward = normVel > normThreshold;
 
-    let targetPad = null;
-    for (const d of TAMTE_KIT) {
-      const dx = tipX - d.cx * W;
-      const dy = tipY - d.cy * H;
-      if (dx * dx + dy * dy <= (d.r * minDim) ** 2) {
-        targetPad = d;
-        hoveredTamte[d.id] = Math.max(hoveredTamte[d.id] || 0, 0.85);
-        break;
-      }
-    }
+    const targetPad = findCirclePad(TAMTE_KIT, tipX, tipY, W, H, minDim, hoveredTamte);
 
     if (targetPad && isDownward && fSt.armed && !hitTriggered) {
       if (canFire(`tm_${targetPad.id}_${handLabel}`)) {
