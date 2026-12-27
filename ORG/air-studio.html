@@ -2643,26 +2643,12 @@ function drawHand(ctx, lms, label, W, H) {
   ctx.fill();
 
   // 2. Softened Holographic Bone Lines (reduced brightness and glare)
+  const bonePasses = [[`rgba(${rgb}, ${0.10 + glow * 0.15})`, 3.5], [`rgba(${rgb}, 0.55)`, 1.6], ['rgba(255, 255, 255, 0.35)', 0.6]];
   SKELETON_BONES.forEach(([a, b]) => {
-    const p1 = pts[a], p2 = pts[b];
-
-    // Subtle Outer Glow
     ctx.beginPath();
-    ctx.moveTo(p1.x, p1.y);
-    ctx.lineTo(p2.x, p2.y);
-    ctx.strokeStyle = `rgba(${rgb}, ${0.10 + glow * 0.15})`;
-    ctx.lineWidth = 3.5;
-    ctx.stroke();
-
-    // Clean Laser Line
-    ctx.strokeStyle = `rgba(${rgb}, 0.55)`;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    // Subtle Center Highlight
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.lineWidth = 0.6;
-    ctx.stroke();
+    ctx.moveTo(pts[a].x, pts[a].y);
+    ctx.lineTo(pts[b].x, pts[b].y);
+    bonePasses.forEach(([style, width]) => { ctx.strokeStyle = style; ctx.lineWidth = width; ctx.stroke(); });
   });
 
   // 3. Cyber Joint Nodes (All landmarks except tips)
