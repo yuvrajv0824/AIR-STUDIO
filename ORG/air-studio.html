@@ -2100,19 +2100,13 @@ function setInstrumentBackground() {
 function setSensitivity(val, btn=null) {
   gestureThreshold = parseFloat(val);
   const thresholdValue = (gestureThreshold * 1000).toFixed(0);
-  const fSens = document.getElementById('f-sens');
-  if (fSens) fSens.textContent = thresholdValue;
-  const sensNum = document.getElementById('sens-num');
-  if (sensNum) sensNum.textContent = thresholdValue;
+  ['f-sens', 'sens-num'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = thresholdValue;
+  });
   const fill = document.getElementById('sens-fill');
-  if (fill) {
-    const pct = ((gestureThreshold - 0.02) / (0.12 - 0.02)) * 100;
-    fill.style.width = `${Math.max(6, Math.min(100, pct))}%`;
-  }
-  if (btn) {
-    document.querySelectorAll('.sens-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-  }
+  if (fill) fill.style.width = `${Math.max(6, Math.min(100, (gestureThreshold - 0.02) / 0.001))}%`;
+  if (btn) document.querySelectorAll('.sens-btn').forEach(b => b.classList.toggle('active', b === btn));
 }
 
 function setVol(val) {
@@ -2142,7 +2136,7 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 
-const batchUpdate = { handCount: null, motionState: null, coordsR: null, coordsL: null, fps: null };
+const batchUpdate = { handCount: null, motionState: null, fps: null };
 
 function flushBatchUpdate() {
   const b = batchUpdate;
