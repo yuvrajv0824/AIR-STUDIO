@@ -2080,15 +2080,21 @@ function buildPluckDeck() {
   });
 }
 
+const INST_BG = {
+  drums: ['%239B7F5C', 0.45, '%236B5640', 0.35, "%3Ccircle cx='100' cy='100' r='50' fill='none' stroke='%23E8E8E8' stroke-width='2' opacity='0.6'/%3E%3Ccircle cx='300' cy='150' r='45' fill='none' stroke='%23E8E8E8' stroke-width='2' opacity='0.6'/%3E%3Ccircle cx='200' cy='250' r='40' fill='none' stroke='%23E8E8E8' stroke-width='2' opacity='0.6'/%3E"],
+  piano: ['%23F9F9F5', 0.35],
+  xylophone: ['%2300FF66', 0.35],
+  tamte: ['%23D97706', 0.30],
+  pluck: ['%2338BDF8', 0.25]
+};
+
 function setInstrumentBackground() {
-  const bgPatterns = {
-    drums: `data:image/svg+xml,%3Csvg width='400' height='300' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%239B7F5C;stop-opacity:0.45' /%3E%3Cstop offset='100%25' style='stop-color:%236B5640;stop-opacity:0.35' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g1)'/%3E%3Ccircle cx='100' cy='100' r='50' fill='none' stroke='%23E8E8E8' stroke-width='2' opacity='0.6'/%3E%3Ccircle cx='300' cy='150' r='45' fill='none' stroke='%23E8E8E8' stroke-width='2' opacity='0.6'/%3E%3Ccircle cx='200' cy='250' r='40' fill='none' stroke='%23E8E8E8' stroke-width='2' opacity='0.6'/%3E%3C/svg%3E`,
-    piano: `data:image/svg+xml,%3Csvg width='400' height='300' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g2'%3E%3Cstop offset='0%25' style='stop-color:%23F9F9F5;stop-opacity:0.35' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g2)'/%3E%3C/svg%3E`,
-    xylophone: `data:image/svg+xml,%3Csvg width='400' height='300' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g3'%3E%3Cstop offset='0%25' style='stop-color:%2300FF66;stop-opacity:0.35' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g3)'/%3E%3C/svg%3E`,
-    tamte: `data:image/svg+xml,%3Csvg width='400' height='300' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g4'%3E%3Cstop offset='0%25' style='stop-color:%23D97706;stop-opacity:0.30' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g4)'/%3E%3C/svg%3E`,
-    pluck: `data:image/svg+xml,%3Csvg width='400' height='300' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g5'%3E%3Cstop offset='0%25' style='stop-color:%2338BDF8;stop-opacity:0.25' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g5)'/%3E%3C/svg%3E`,
-  };
-  document.getElementById('inst-bg').style.backgroundImage = bgPatterns[currentInst] ? `url('${bgPatterns[currentInst]}')` : 'none';
+  const cfg = INST_BG[currentInst];
+  const el = document.getElementById('inst-bg');
+  if (!cfg) { el.style.backgroundImage = 'none'; return; }
+  const [c1, o1, c2, o2, extra = ''] = cfg;
+  const stop2 = c2 ? `%3Cstop offset='100%25' style='stop-color:${c2};stop-opacity:${o2}'/%3E` : '';
+  el.style.backgroundImage = `url("data:image/svg+xml,%3Csvg width='400' height='300' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:${c1};stop-opacity:${o1}'/%3E${stop2}%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E${extra}%3C/svg%3E")`;
 }
 
 function setSensitivity(val, btn=null) {
