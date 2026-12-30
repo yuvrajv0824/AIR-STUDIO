@@ -3228,7 +3228,6 @@ function stopSystem() {
   if (calibrationTimer !== null) clearInterval(calibrationTimer);
   calibrationTimer = null;
   calibrationTime = 0;
-  document.getElementById('cal-screen').classList.remove('show');
   if (waveformFrameId !== null) cancelAnimationFrame(waveformFrameId);
   waveformFrameId = null;
   if (handsInstance) {
@@ -3258,7 +3257,7 @@ function stopSystem() {
   document.getElementById('f-sys').textContent = 'OFFLINE';
   document.getElementById('f-sys').className = 'fv err';
   document.getElementById('cam-placeholder').classList.remove('gone');
-  document.getElementById('pause-overlay').classList.remove('show');
+  ['cal-screen', 'pause-overlay'].forEach(id => document.getElementById(id).classList.remove('show'));
 
   setControlState('cold');
   addLog('[SYS] STOPPED · Total hits: ' + totalHits, 'sys');
@@ -3290,7 +3289,8 @@ const STUDIO_KEY_ACTIONS = {
   KeyG: toggleGuideModal,
   KeyO: toggleOctaveRange,
   KeyM: toggleChordMode,
-  KeyN: togglePitchBend
+  KeyN: togglePitchBend,
+  KeyU: toggleLowLight
 };
 
 document.addEventListener('keydown', (e) => {
@@ -3342,9 +3342,6 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (e.shiftKey) setLoopState('off', true);
     else cycleLooper();
-  } else if (notInput && e.code === 'KeyU') {
-    e.preventDefault();
-    toggleLowLight();
   } else if (e.code === 'Slash' || (e.key === '?' && !e.ctrlKey && !e.metaKey)) {
     e.preventDefault();
     toggleShortcutsHint();
