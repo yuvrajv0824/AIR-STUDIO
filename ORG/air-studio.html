@@ -3069,20 +3069,22 @@ function processPluck(landmarks, handLabel, W, H, now) {
   });
 }
 
+function flashEl(el, cls, ms=140) {
+  if (!el) return;
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), ms);
+}
+
 function onHit(name, padId, velocity=1) {
   totalHits++;
-  document.getElementById('bn').textContent = String(totalHits).padStart(3, '0');
-  document.getElementById('bn').classList.add('flash');
-  setTimeout(() => document.getElementById('bn').classList.remove('flash'), 140);
+  const bn = document.getElementById('bn');
+  bn.textContent = String(totalHits).padStart(3, '0');
+  flashEl(bn, 'flash');
 
   document.getElementById('f-lat').textContent = actualLatencyMs + 'ms';
   document.getElementById('cpu-usage').textContent = cpuUsagePct + '%';
 
-  const el = document.getElementById('pad-' + padId) || document.getElementById('pk-' + padId) || document.getElementById('str-' + padId);
-  if (el) {
-    el.classList.add('lit');
-    setTimeout(() => el.classList.remove('lit'), 140);
-  }
+  flashEl(document.getElementById('pad-' + padId) || document.getElementById('pk-' + padId) || document.getElementById('str-' + padId), 'lit');
 
   showZone(name);
   addLog('[HIT] ' + name + ' ' + Math.round(velocity * 100) + '%', 'hit');
