@@ -1921,11 +1921,7 @@ function renderPadGrid(items, gap, getCls, getBg, getIcon, onTrigger) {
 }
 
 function emitPadFeedback(p, velocity, x, y, radius, rScale, color, litMs) {
-  const padEl = document.getElementById('pad-' + p.id);
-  if (padEl) {
-    padEl.classList.add('lit');
-    setTimeout(() => padEl.classList.remove('lit'), litMs);
-  }
+  flashEl(document.getElementById('pad-' + p.id), 'lit', litMs);
   const canvas = document.getElementById('draw-canvas');
   arHitRipples.push({
     x: x !== null ? x : p.cx * canvas.width,
@@ -2709,24 +2705,27 @@ function canFire(id) {
   return false;
 }
 
+const MOTION_STATES = {
+  detecting: { css: 'detecting', txt: 'TRACKING', dot: 'on',     lbl: 'LIVE' },
+  hit:       { css: 'hit',       txt: 'HIT!',     dot: 'motion', lbl: 'HIT' },
+  idle:      { css: '',          txt: 'NO SIGNAL', dot: 'off',   lbl: 'IDLE' }
+};
+
 let lastMotionState = null;
 function setMotionState(state) {
   if (lastMotionState === state) return;
   lastMotionState = state;
-  const css = state === 'detecting' ? 'detecting' : state === 'hit' ? 'hit' : '';
-  const txt = state === 'detecting' ? 'TRACKING' : state === 'hit' ? 'HIT!' : 'NO SIGNAL';
-  const dotCls = state === 'detecting' ? 'on' : state === 'hit' ? 'motion' : 'off';
-  document.getElementById('mtag').className = css;
-  document.getElementById('mtag-txt').textContent = txt;
-  document.getElementById('dot-motion').className = 'dot ' + dotCls;
-  document.getElementById('lbl-motion').textContent = state === 'detecting' ? 'LIVE' : state === 'hit' ? 'HIT' : 'IDLE';
+  const cfg = MOTION_STATES[state] || MOTION_STATES.idle;
+  document.getElementById('mtag').className = cfg.css;
+  document.getElementById('mtag-txt').textContent = cfg.txt;
+  document.getElementById('dot-motion').className = 'dot ' + cfg.dot;
+  document.getElementById('lbl-motion').textContent = cfg.lbl;
 }
 
 function showZone(name) {
   const lbl = document.getElementById('zlabel');
   lbl.textContent = name;
-  lbl.classList.add('show');
-  setTimeout(() => lbl.classList.remove('show'), 380);
+  flashEl(lbl, 'show', 380);
 }
 
 // ═══════════════════════════════════════════════
